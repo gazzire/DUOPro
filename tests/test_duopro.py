@@ -247,6 +247,23 @@ class Compiler(unittest.TestCase):
         self.assertIn("Installer: NSIS", self.ask(b"\xef\xbe\xad\xdeNullsoftInst"))
 
 
+class JavaCode(unittest.TestCase):
+    def test_signature(self):
+        from duopro import java
+        self.assertEqual(java.signature("run", "(I[BLjava/lang/String;)V"), "void run(int, byte[], java.lang.String)")
+
+    def test_reads_a_class_file(self):
+        from duopro import java
+        utf = lambda s: b"\x01" + struct.pack(">H", len(s)) + s.encode()
+        ref = lambda tag, i: bytes([tag]) + struct.pack(">H", i)
+        pool = [utf("a/Hello"), ref(7, 1), utf("java/lang/Object"), ref(7, 3), utf("greet"), utf("()V"), utf("oi"), ref(8, 7)]
+        data = (b"\xca\xfe\xba\xbe" + struct.pack(">HHH", 0, 52, len(pool) + 1) + b"".join(pool)
+                + struct.pack(">HHHH", 1, 2, 4, 0) + struct.pack(">H", 0) + struct.pack(">HHHHH", 1, 1, 5, 6, 0))
+        found = java.classfile(data)
+        self.assertEqual((found["name"], found["methods"], found["texts"]), ("a.Hello", ["void greet()"], ["oi"]))
+        self.assertIn("class a.Hello", java.to_text([found], "greet"))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
