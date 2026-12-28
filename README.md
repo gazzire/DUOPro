@@ -1,0 +1,57 @@
+# DUOPro
+
+[![tests](https://github.com/gazzire/duopro/actions/workflows/tests.yml/badge.svg)](https://github.com/gazzire/duopro/actions/workflows/tests.yml)
+[![Ler em Português](https://img.shields.io/badge/Ler%20em-Portugu%C3%AAs-2ea44f)](README.pt-BR.md)
+
+Point it at a program, an Android app, an installed folder or a website. DUOPro tells you **what it is made of, what it can do, what it talks to, and what could not be examined** — in plain English or Portuguese.
+
+Every finding is marked **seen** (read from the file) or **inferred** (deduced from a clue).
+
+![DUOPro report](docs/report.png)
+
+## Use
+
+Python 3.9+, no dependencies.
+
+```bash
+git clone https://github.com/gazzire/duopro
+cd duopro
+python -m duopro --ui                       # local web screen
+python -m duopro path/to/program.exe        # report in the terminal
+python -m duopro app.apk --html report.html
+python -m duopro "C:/Program Files/SomeApp" --find dwg
+python -m duopro https://example.com --lang pt
+python -m duopro old.exe --compare new.exe
+```
+
+## What it covers
+
+Original code, inspired by the first step of well-known tools. It does not include or replace them.
+
+| Idea from | In DUOPro |
+|---|---|
+| Detect It Easy | compiler, installer and packer clues |
+| strings | ASCII and UTF-16 text, web addresses |
+| PE-bear, rabin2 | headers, sections, imports, exports |
+| binwalk | entropy and files embedded in programs |
+| capa | capabilities deduced from imported functions |
+| Apktool, JADX | APK contents and permissions |
+| ILSpy | .NET detection |
+| Browser DevTools | scripts, forms and endpoints of a site |
+
+## When you need to go deeper
+
+DUOPro does **not** decompile, debug or capture network traffic. The report says which tool to use next and whether it is already installed: [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/), [Wireshark](https://www.wireshark.org/), [Detect It Easy](https://github.com/horsicq/Detect-It-Easy), [ILSpy](https://github.com/icsharpcode/ILSpy), [JADX](https://github.com/skylot/jadx).
+
+## Safety
+
+- The target is **never executed**.
+- A website is only downloaded the way a browser would; nothing is submitted or probed.
+- Keys and tokens found are **masked** in the report.
+- The web screen listens on `127.0.0.1` only.
+
+Use it on software and sites you are allowed to study. It is not a tool for breaking licences or passwords.
+
+## License
+
+MIT

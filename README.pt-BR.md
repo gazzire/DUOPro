@@ -1,0 +1,56 @@
+# DUOPro
+
+[![Read in English](https://img.shields.io/badge/Read%20in-English-2ea44f)](README.md)
+
+Aponte para um programa, um aplicativo Android, a pasta de um programa ou um site. O DUOPro conta **do que ele é feito, o que consegue fazer, com quem conversa e o que não deu para examinar** — em português ou inglês.
+
+Cada informação vem marcada como **visto** (lido no arquivo) ou **deduzido** (tirado de uma pista).
+
+![Relatório do DUOPro](docs/report.png)
+
+## Como usar
+
+Precisa só do Python 3.9 ou mais novo.
+
+```bash
+git clone https://github.com/gazzire/duopro
+cd duopro
+python -m duopro --ui --lang pt                 # tela no navegador
+python -m duopro programa.exe --lang pt         # relatório no terminal
+python -m duopro app.apk --lang pt --html report.html
+python -m duopro "C:/Program Files/UmApp" --find dwg --lang pt
+python -m duopro https://example.com --lang pt
+python -m duopro antigo.exe --compare novo.exe --lang pt
+```
+
+## O que ele cobre
+
+Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não inclui nem substitui nenhuma delas.
+
+| Ideia vinda de | No DUOPro |
+|---|---|
+| Detect It Easy | pistas de linguagem, instalador e compactador |
+| strings | textos e endereços de internet |
+| PE-bear, rabin2 | estrutura do programa e funções usadas |
+| binwalk | arquivos escondidos dentro de outros |
+| capa | o que o programa consegue fazer |
+| Apktool, JADX | conteúdo e permissões de APK |
+| ILSpy | identificação de programas .NET |
+| Ferramentas do navegador | scripts, formulários e chamadas de um site |
+
+## Para ir mais fundo
+
+O DUOPro **não** descompila, não depura e não captura a rede. O relatório indica a ferramenta certa e se ela já está instalada: [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/), [Wireshark](https://www.wireshark.org/), [Detect It Easy](https://github.com/horsicq/Detect-It-Easy), [ILSpy](https://github.com/icsharpcode/ILSpy), [JADX](https://github.com/skylot/jadx).
+
+## Segurança
+
+- O alvo **nunca é executado**.
+- De um site, só baixa o que o navegador baixaria; não envia nem testa nada.
+- Chaves encontradas aparecem **escondidas**.
+- A tela funciona só no seu computador (`127.0.0.1`).
+
+Use em programas e sites que você tem permissão para estudar. Não serve para quebrar licença ou senha.
+
+## Licença
+
+MIT
