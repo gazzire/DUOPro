@@ -45,6 +45,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - Em programas .NET, lista os tipos e métodos, então `--find` mostra onde está uma função.
 - `--decompile PALAVRA` mostra o código usando um [Ghidra](https://github.com/NationalSecurityAgency/ghidra) instalado (precisa do JDK 25). Descompacte os dois em `C:\Ferramentas` ou defina `GHIDRA_HOME`.
 - Quando o servidor MCP [REA](https://github.com/morluto/rea) está registrado, o relatório aponta para ele e a skill usa os dois.
+- `--classes [PALAVRA]` lista classes, funções e textos de arquivos `.class`, JAR, DEX e APK com leitores próprios, sem precisar de Java.
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.
 - `--rules minhas.json` aplica suas próprias regras: `{"nome": "expressão"}`.
 - `--deep` também roda Detect It Easy, capa, FLOSS, rabin2 ou ILSpy, se já estiverem instalados.

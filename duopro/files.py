@@ -7,7 +7,7 @@ import struct
 import zipfile
 from pathlib import Path
 
-from . import compiler, formats, pe, signatures as sig
+from . import compiler, formats, java, pe, signatures as sig
 from .core import Report, entropy, extract_strings, read_capped, sha256
 
 MEMBER_CAP = 16 * 1024 * 1024
@@ -114,7 +114,8 @@ def _package(report, path):
         report.add("identity", f"{len(entries)} files inside")
         sig.scan_strings(report, names, "file list")
         spent = 0
-        wanted = re.compile(r"(AndroidManifest\.xml|\.(dex|so|json|js|xml|properties|txt|dll|exe))$", re.I)
+        java_classes = []
+        wanted = re.compile(r"(AndroidManifest\.xml|\.(class|dex|so|json|js|xml|properties|txt|dll|exe))$", re.I)
         for entry in entries:
             if not wanted.search(entry.filename):
                 continue
@@ -130,11 +131,27 @@ def _package(report, path):
                 _manifest(report, data)
             if data[:4] == b"dex\n":
                 _dex(report, data, entry.filename)
+            if entry.filename.endswith(".class"):
+                try:
+                    found = java.classfile(data)
+                except formats.PARSE_ERRORS:
+                    report.cannot("Some Java classes could not be read")
+                    continue
+                java_classes.append(found["name"])
+                report.keep("Java method", [f"{found['name']}.{m}" for m in found["methods"]])
+                sig.scan_strings(report, found["texts"], entry.filename)
+                continue
             if entry.filename == "AndroidManifest.xml":
                 for item in sorted(set(extract_strings(data, 4))):
                     if item.startswith("android.permission."):
                         report.add("capabilities", "Android permission: " + item.split(".")[-1])
             sig.scan_strings(report, extract_strings(data, 6), entry.filename)
+        if java_classes:
+            report.add("identity", f"{len(java_classes)} Java classes")
+            report.keep("Java class", java_classes)
+            for package in sorted({c.rsplit(".", 1)[0] for c in java_classes if "." in c})[:40]:
+                report.add("names", f"code package: {package}")
+            sig.scan_strings(report, java_classes, "Java classes")
         for abi in sorted({n.split("/")[1] for n in names if n.startswith("lib/") and n.count("/") > 1}):
             report.add("identity", f"Native code for {abi}")
         if apk:

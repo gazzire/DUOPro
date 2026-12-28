@@ -12,7 +12,7 @@ RULES = [
     (r"^Package: (.*)", r"Identificação do app: \1"), (r"^Version: (.*)", r"Versão: \1"),
     (r"^Targets Android API (.*)", r"Feito para o Android API \1"),
     (r"^The app is marked as debuggable$", "O app está marcado como depurável"),
-    (r"^(.*): (\d+) classes$", r"\1: \2 classes"), (r"^(.*): (\d+) \.NET types, (\d+) methods$", r"\1: \2 tipos .NET, \3 métodos"),
+    (r"^(.*): (\d+) classes$", r"\1: \2 classes"), (r"^(\d+) Java classes$", r"\1 classes Java"), (r"^(.*): (\d+) \.NET types, (\d+) methods$", r"\1: \2 tipos .NET, \3 métodos"),
     (r"^(.*): \.NET names could not be read (.*)", r"\1: os nomes .NET não puderam ser lidos \2"), (r"^code package: ", "pacote de código: "),
     (r"^activity: ", "tela: "), (r"^service: ", "serviço: "), (r"^receiver: ", "receptor de avisos: "), (r"^provider: ", "fornecedor de dados: "),
     (r"^Your rule:", "Sua regra:"), (r"^(.*) did not finish (.*)", r"\1 não terminou \2"), (r"^(.*) returned no result$", r"\1 não devolveu resultado"),

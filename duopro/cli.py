@@ -4,7 +4,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, alexandria, catalog, deep, ghidra, hunt, judge, render, roadmap, signatures
+from . import __version__, alexandria, catalog, deep, ghidra, java, hunt, judge, render, roadmap, signatures
 from .core import analyze
 
 
@@ -26,6 +26,7 @@ def main(argv=None):
     parser.add_argument("--undo", action="store_true", help="remove the last thing learned")
     parser.add_argument("--history", action="store_true", help="show what was learned and undone")
     parser.add_argument("--decompile", nargs="?", const="", metavar="WORD", help="show code with Ghidra (functions named like WORD or using that text)")
+    parser.add_argument("--classes", nargs="?", const="", metavar="WORD", help="list classes and methods of a Java or Android file")
     parser.add_argument("--map", action="store_true", help="functions of the catalog and what DUOPro already does (Portuguese)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -76,6 +77,16 @@ def main(argv=None):
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
+    if args.classes is not None:
+        try:
+            classes, problems = java.read(args.target)
+        except (OSError, ValueError, zipfile.BadZipFile) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        print(java.to_text(classes, args.classes) if classes else "no Java or Android code found")
+        if problems:
+            print(f"({problems} files inside could not be read)")
+        return 0
     if args.decompile is not None:
         try:
             print(ghidra.decompile(Path(args.target), args.decompile) or "no function matched")
