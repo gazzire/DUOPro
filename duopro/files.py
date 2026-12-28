@@ -7,7 +7,7 @@ import struct
 import zipfile
 from pathlib import Path
 
-from . import formats, pe, signatures as sig
+from . import compiler, formats, pe, signatures as sig
 from .core import Report, entropy, extract_strings, read_capped, sha256
 
 MEMBER_CAP = 16 * 1024 * 1024
@@ -69,9 +69,8 @@ def _program(report, data, name, deep):
         if any(s["entropy"] > 7.2 and s["name"] in (".text", "CODE", "UPX1") for s in image.sections):
             report.add("warnings", "Code looks compressed or encrypted: static reading will be partial", sure=False)
             report.cannot("Packed code was not unpacked")
-        for label, marker in sig.MARKERS:
-            if re.search(marker, data):
-                report.add("identity", label, sure=False)
+        for label in compiler.identify(data, image, imports):
+            report.add("identity", label, sure=False)
         for pattern, label in sig.EMBEDDED:
             hits = sum(1 for _ in re.finditer(pattern, data[1024:]))
             if hits:

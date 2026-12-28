@@ -222,6 +222,31 @@ class Rea(unittest.TestCase):
             self.assertTrue(tools.rea_ready(config))
 
 
+class Compiler(unittest.TestCase):
+    """Each clue on its own, with a stand-in for the parsed program."""
+
+    def ask(self, data=b"", sections=(".text",), dlls=(), dotnet=False):
+        from types import SimpleNamespace
+        from duopro import compiler
+        head = bytearray(b"MZ" + bytes(510))
+        head[0x3C] = 0x80
+        image = SimpleNamespace(dotnet=dotnet, sections=[{"name": n, "raw": 0, "rsize": 512} for n in sections])
+        return " | ".join(compiler.identify(bytes(head) + data, image, {d: [] for d in dlls}))
+
+    def test_languages(self):
+        self.assertIn("Go 1.22.3", self.ask(b"\xff Go buildinf:\x08\x02" + bytes(16) + b"go1.22.3"))
+        self.assertIn("Rust", self.ask(b"/rustc/" + b"a" * 40))
+        self.assertIn("GCC 13.2.0", self.ask(b"GCC: (GNU) 13.2.0"))
+        self.assertIn("2015 or newer", self.ask(dlls=["VCRUNTIME140.dll"]))
+
+    def test_packer_needs_a_section_not_a_word(self):
+        self.assertIn("Packed with UPX", self.ask(sections=["UPX0", "UPX1"]))
+        self.assertNotIn("Packed", self.ask(b"this tool detects UPX! and .vmp0"))
+
+    def test_installer_is_read_after_the_program(self):
+        self.assertIn("Installer: NSIS", self.ask(b"\xef\xbe\xad\xdeNullsoftInst"))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
