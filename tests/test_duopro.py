@@ -162,6 +162,12 @@ class Formats(unittest.TestCase):
         signatures.COMPONENTS.pop("Your rule: mine")
         self.assertIn("Your rule: mine  [a]", report.values("components"))
 
+    def test_function_map(self):
+        from duopro import roadmap
+        rows = roadmap.build()
+        self.assertEqual(len(rows), len(roadmap.FUNCTIONS))
+        self.assertTrue(all(count > 0 for _, count, _, _, _ in rows))
+
     def test_catalog(self):
         total, rows = catalog.search("ghidra")
         self.assertGreater(total, 1)

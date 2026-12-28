@@ -4,7 +4,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, alexandria, catalog, deep, hunt, judge, render, signatures
+from . import __version__, alexandria, catalog, deep, hunt, judge, render, roadmap, signatures
 from .core import analyze
 
 
@@ -25,6 +25,7 @@ def main(argv=None):
                         help="bring the reverse engineering category of the Alexandria library")
     parser.add_argument("--undo", action="store_true", help="remove the last thing learned")
     parser.add_argument("--history", action="store_true", help="show what was learned and undone")
+    parser.add_argument("--map", action="store_true", help="functions of the catalog and what DUOPro already does (Portuguese)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--version", action="version", version=__version__)
@@ -53,6 +54,9 @@ def main(argv=None):
         except (OSError, ValueError) as error:
             print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
             return 1
+        return 0
+    if args.map:
+        print(roadmap.to_text())
         return 0
     if args.catalog is not None:
         print(catalog.to_text(args.catalog))
