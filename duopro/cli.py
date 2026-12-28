@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, catalog, deep, ghidra, java, hunt, judge, pe, render, roadmap, signatures
+from . import __version__, abilities, alexandria, catalog, deep, dotnet, ghidra, java, hunt, judge, pe, render, roadmap, signatures
 from .core import analyze
 
 
@@ -83,7 +83,9 @@ def main(argv=None):
         try:
             with open(args.target, "rb") as handle:
                 windows = handle.read(2) == b"MZ"
-            if windows:
+            if windows and pe.PE(Path(args.target).read_bytes()).dotnet:
+                found = abilities.from_classes(dotnet.types(Path(args.target).read_bytes())[0], abilities.DOTNET, abilities.DOTNET_LIBRARY)
+            elif windows:
                 found = abilities.from_imports(pe.PE(Path(args.target).read_bytes()).imports())
             else:
                 found = abilities.from_classes(java.read(args.target)[0])
@@ -94,11 +96,13 @@ def main(argv=None):
         return 0
     if args.classes is not None:
         try:
-            classes, problems = java.read(args.target)
-        except (OSError, ValueError, zipfile.BadZipFile) as error:
+            with open(args.target, "rb") as handle:
+                windows = handle.read(2) == b"MZ"
+            classes, problems = dotnet.types(Path(args.target).read_bytes()) if windows else java.read(args.target)
+        except (OSError, ValueError, KeyError, struct.error, IndexError, zipfile.BadZipFile) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
-        print(java.to_text(classes, args.classes) if classes else "no Java or Android code found")
+        print(java.to_text(classes, args.classes) if classes else "no Java, Android or .NET code found")
         if problems:
             print(f"({problems} files inside could not be read)")
         return 0

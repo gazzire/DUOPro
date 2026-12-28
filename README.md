@@ -47,7 +47,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--decompile WORD` shows code through an installed [Ghidra](https://github.com/NationalSecurityAgency/ghidra) (needs JDK 25). Unpack both into `C:\Ferramentas` or set `GHIDRA_HOME`.
 - When the [REA](https://github.com/morluto/rea) MCP server is registered, reports point to it for deeper analysis and the skill uses both.
 - `--classes [WORD]` lists classes, method signatures and texts of `.class`, JAR, DEX and APK files with DUOPro's own readers, no Java needed.
-- `--can` says what a Windows, Java or Android program is able to do (network, files, keys, camera...) and which code calls it.
+- `--can` says what a Windows, .NET, Java or Android program is able to do (network, files, keys, camera...) and which code calls it.
 - `--map` groups the catalog by function and says what DUOPro already does in each.
 - `--rules my.json` applies your own patterns: `{"label": "regex"}`.
 - `--deep` also runs Detect It Easy, capa, FLOSS, rabin2 or ILSpy when already installed.

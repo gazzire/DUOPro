@@ -31,15 +31,35 @@ JAVA = {
 LIBRARY = ("android.", "androidx.", "java.", "javax.", "kotlin.", "kotlinx.", "com.google.", "okhttp3.", "okio.", "retrofit2.", "org.apache.", "org.intellij.", "org.jetbrains.")
 
 
-def from_classes(classes):
+# rules over "Namespace.Type.method" for .NET
+DOTNET = {
+    "Uses the network": r"^System\.Net\.(Http\.HttpClient|WebClient|WebRequest|HttpWebRequest|FtpWebRequest|Mail\.SmtpClient|Sockets\.(Socket|TcpClient|TcpListener|UdpClient))\.",
+    "Reads and writes files": r"^System\.IO\.(File|FileStream|StreamReader|StreamWriter|Directory|FileInfo|DirectoryInfo)\.",
+    "Stores data in a database": r"^(System\.Data\.(SqlClient|SQLite|OleDb|Odbc)\.|Microsoft\.Data\.)",
+    "Reads or writes the Windows registry": r"^Microsoft\.Win32\.Registry",
+    "Handles passwords or keys": r"^(System\.Security\.Cryptography\.ProtectedData\.|System\.Security\.SecureString\.|Windows\.Security\.Credentials\.|System\.Net\.NetworkCredential\.)",
+    "Uses cryptography": r"^System\.Security\.Cryptography\.",
+    "Starts other programs": r"^System\.Diagnostics\.Process\.Start$",
+    "Uses the camera": r"^Windows\.Media\.Capture\.",
+    "Plays audio or video": r"^(System\.Media\.SoundPlayer\.|System\.Windows\.Media\.MediaPlayer\.)",
+    "Uses the clipboard": r"^System\.Windows(\.Forms)?\.Clipboard\.",
+    "Loads more code while running": r"^System\.Reflection\.Assembly\.(Load|LoadFrom|LoadFile)$",
+    "Checks for a debugger": r"^System\.Diagnostics\.Debugger\.get_IsAttached$",
+}
+DOTNET_LIBRARY = ("System.", "Microsoft.", "Newtonsoft.", "Windows.", "Mono.", "NLog.", "log4net.", "Serilog.")
+
+
+def from_classes(classes, table=JAVA, libraries=LIBRARY):
     """{ability: {"own": [(class, call)], "library": [...]}} - the app's own code is kept apart."""
-    rules = {label: re.compile(pattern) for label, pattern in JAVA.items()}
+    rules = {label: re.compile(pattern) for label, pattern in table.items()}
     found, memo = {}, {}
     for c in classes:
-        side = "library" if c["name"].startswith(LIBRARY) else "own"
+        side = "library" if c["name"].startswith(libraries) else "own"
         for call in c.get("calls", ()):
             if call not in memo:
                 memo[call] = [label for label, rule in rules.items() if rule.search(call)]
+            if call.startswith("native:"):  # .NET calling a Windows library directly
+                memo[call] = [label for label, pattern in signatures.CAPABILITIES.items() if re.search(pattern, call[7:])]
             for label in memo[call]:
                 found.setdefault(label, {"own": [], "library": []})[side].append((c["name"], call))
     return found

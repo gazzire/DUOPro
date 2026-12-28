@@ -282,6 +282,18 @@ class Abilities(unittest.TestCase):
             list(java.walk(struct.pack("<H", 0x0071), 0, 1))
 
 
+class DotNetCode(unittest.TestCase):
+    def test_il_walk_and_rules(self):
+        from duopro import abilities, dotnet
+        code = bytes([0x72]) + struct.pack("<I", 0x70000001) + bytes([0x28]) + struct.pack("<I", 0x0A000002) + bytes([0x2A])
+        self.assertEqual(list(dotnet.walk(code)), [("text", 0x70000001), ("call", 0x0A000002)])
+        with self.assertRaises(ValueError):
+            list(dotnet.walk(bytes([0x28, 1])))
+        found = abilities.from_classes([{"name": "App.Main", "calls": ["System.Net.WebClient.DownloadString", "native:CreateProcessW"]}],
+                                       abilities.DOTNET, abilities.DOTNET_LIBRARY)
+        self.assertEqual(sorted(found), ["Starts other programs", "Uses the network"])
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
