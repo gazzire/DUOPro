@@ -326,6 +326,21 @@ class Apple(unittest.TestCase):
         self.assertIn("iPhone permission: Camera", report.values("capabilities"))
 
 
+class DamagedPackage(unittest.TestCase):
+    def test_broken_entry_is_skipped_not_fatal(self):
+        from duopro import java
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "a.jar")
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("A.class", b"\xca\xfe\xba\xbe" + bytes(range(256)) * 20)
+                z.writestr("note.txt", "ok")
+            data = bytearray(path.read_bytes())
+            data[40:60] = b"\xff" * 20  # inside the first compressed entry
+            path.write_bytes(data)
+            analyze(str(path))  # must not raise
+            self.assertEqual(java.read(str(path)), ([], 1))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
