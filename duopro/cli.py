@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, catalog, deep, dotnet, ghidra, java, hunt, judge, pe, render, roadmap, signatures
+from . import __version__, abilities, alexandria, catalog, deep, dotnet, ghidra, java, hunt, judge, macho, pe, render, roadmap, signatures
 from .core import analyze
 
 
@@ -82,8 +82,11 @@ def main(argv=None):
     if args.can:
         try:
             with open(args.target, "rb") as handle:
-                windows = handle.read(2) == b"MZ"
-            if windows and pe.PE(Path(args.target).read_bytes()).dotnet:
+                head = handle.read(8)
+            windows = head[:2] == b"MZ"
+            if macho.is_macho(head) or args.target.lower().endswith(".ipa"):
+                found = macho.abilities(macho.load(args.target)[0])
+            elif windows and pe.PE(Path(args.target).read_bytes()).dotnet:
                 found = abilities.from_classes(dotnet.types(Path(args.target).read_bytes())[0], abilities.DOTNET, abilities.DOTNET_LIBRARY)
             elif windows:
                 found = abilities.from_imports(pe.PE(Path(args.target).read_bytes()).imports())
