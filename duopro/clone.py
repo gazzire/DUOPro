@@ -6,6 +6,7 @@ from pathlib import Path
 from . import abilities, portuguese
 from .core import analyze
 
+STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
 GROUPS = {"faz": "O que o original faz", "tela": "Telas do original", "pedido": "Do meu jeito"}
 
 
@@ -24,11 +25,11 @@ def save(folder, sheet):
 
 
 def add(sheet, group, text):
-    """Adds once. Nothing is ever removed."""
+    """Adds once. Existing items keep their state: nothing is ever removed."""
     text = " ".join(text.split())
     if not text or any(i["group"] == group and i["text"].lower() == text.lower() for i in sheet["items"]):
         return 0
-    sheet["items"].append({"id": len(sheet["items"]) + 1, "group": group, "text": text})
+    sheet["items"].append({"id": len(sheet["items"]) + 1, "group": group, "text": text, "state": "falta"})
     return 1
 
 
@@ -54,7 +55,7 @@ def create(folder, target=None, functions=(), wishes=()):
     try:
         sheet = load(folder)
     except ValueError:
-        sheet = {"originals": [], "items": []}
+        sheet = {"originals": [], "items": [], "rounds": []}
     new = 0
     if target:
         name = Path(target).name or target
@@ -67,10 +68,44 @@ def create(folder, target=None, functions=(), wishes=()):
     return sheet, new
 
 
+def mark(sheet, change):
+    """change is "3=feito" or "3,4,5=parcial"."""
+    ids, _, state = change.partition("=")
+    if state not in STATES:
+        raise ValueError(f"use ID=falta, parcial or feito, not {change!r}")
+    wanted = {int(n) for n in ids.split(",")}
+    unknown = wanted - {i["id"] for i in sheet["items"]}
+    if unknown:
+        raise ValueError(f"no item {sorted(unknown)}")
+    for item in sheet["items"]:
+        if item["id"] in wanted:
+            item["state"] = state
+
+
+def percent(sheet):
+    total = len(sheet["items"])
+    return round(100 * sum(STATES[i["state"]] for i in sheet["items"]) / total) if total else 0
+
+
+def score(folder, changes=()):
+    """Applies the marks, records the round and returns the sheet as text."""
+    sheet = load(folder)
+    for change in changes:
+        mark(sheet, change)
+    if changes:
+        sheet["rounds"].append(percent(sheet))
+        save(folder, sheet)
+    return to_text(sheet)
+
+
 def to_text(sheet):
     lines = ["# Ficha do clone", "", "Original: " + (", ".join(sheet["originals"]) or "nenhum")]
+    done = sum(i["state"] == "feito" for i in sheet["items"])
+    lines.append(f"Placar: {done} de {len(sheet['items'])} feitos ({percent(sheet)}%)")
+    if sheet["rounds"]:
+        lines.append("Rodadas: " + " -> ".join(f"{p}%" for p in sheet["rounds"]))
     for group, title in GROUPS.items():
         items = [i for i in sheet["items"] if i["group"] == group]
         if items:
-            lines += ["", f"## {title}"] + [f"- {i['id']}. {i['text']}" for i in items]
+            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else '~' if i['state'] == 'parcial' else ' '}] {i['id']}. {i['text']}" for i in items]
     return "\n".join(lines)

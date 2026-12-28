@@ -357,13 +357,23 @@ class CloneSheet(unittest.TestCase):
             sheet, _ = clone.create(folder, wishes=["tela escura"])
             self.assertIn("## Do meu jeito", clone.to_text(sheet))
 
+    def test_score_rounds(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, functions=["a", "b", "c"])
+            self.assertIn("Placar: 1 de 3 feitos (33%)", clone.score(folder, ["1=feito"]))
+            sheet, _ = clone.create(folder, functions=["a"])
+            self.assertEqual(sheet["items"][0]["state"], "feito")
+            with self.assertRaises(ValueError):
+                clone.score(folder, ["9=feito"])
+
     def test_sheet_only_grows(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
             clone.create(folder, functions=["abrir arquivo"])
             sheet, new = clone.create(folder, functions=["Abrir  Arquivo", "salvar"])
             self.assertEqual((new, [i["text"] for i in sheet["items"]]), (1, ["abrir arquivo", "salvar"]))
-            self.assertIn("2. salvar", Path(folder, "FICHA.md").read_text(encoding="utf-8"))
+            self.assertIn("] 2. salvar", Path(folder, "FICHA.md").read_text(encoding="utf-8"))
 
 
 class SelfBuilding(unittest.TestCase):
