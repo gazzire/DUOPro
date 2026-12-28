@@ -30,6 +30,7 @@ def main(argv=None):
     parser.add_argument("--can", action="store_true", help="what the program is able to do, and where")
     parser.add_argument("--map", action="store_true", help="functions of the catalog and what DUOPro already does (Portuguese)")
     parser.add_argument("--clone", metavar="FOLDER", help="sheet of the target in FOLDER, to build a new app from it")
+    parser.add_argument("--want", action="append", default=[], metavar="TEXT", help="with --clone: how you want the new app (repeatable)")
     parser.add_argument("--function", action="append", default=[], metavar="TEXT", help="with --clone: a function seen in the original (repeatable)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -39,7 +40,7 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if args.clone:
         try:
-            sheet, new = clone.create(args.clone, args.target, args.function)
+            sheet, new = clone.create(args.clone, args.target, args.function, args.want)
         except (OSError, ValueError, zipfile.BadZipFile) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

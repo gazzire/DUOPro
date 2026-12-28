@@ -6,7 +6,7 @@ from pathlib import Path
 from . import abilities, portuguese
 from .core import analyze
 
-GROUPS = {"faz": "O que o original faz", "tela": "Telas do original"}
+GROUPS = {"faz": "O que o original faz", "tela": "Telas do original", "pedido": "Do meu jeito"}
 
 
 def load(folder):
@@ -49,7 +49,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=()):
+def create(folder, target=None, functions=(), wishes=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -62,6 +62,7 @@ def create(folder, target=None, functions=()):
             sheet["originals"].append(name)
         new += sum(add(sheet, *item) for item in seen(target))
     new += sum(add(sheet, "faz", text) for text in functions)
+    new += sum(add(sheet, "pedido", text) for text in wishes)
     save(folder, sheet)
     return sheet, new
 
