@@ -4,8 +4,10 @@ Evidence is a call to a known system function. A call proves the code is there,
 not that it ever runs.
 """
 import re
+import struct
+import zipfile
 
-from . import signatures
+from . import dotnet, java, macho, pe, signatures
 
 # rules over "owner.method" for Java and Android
 JAVA = {
@@ -74,6 +76,40 @@ def from_imports(imports):
                 if re.search(pattern, function):
                     found.setdefault(label, {"own": [], "library": []})["own"].append((dll, function))
     return found
+
+
+def _bytes(path):
+    with open(path, "rb") as handle:
+        return handle.read(256 << 20)
+
+
+def _head(path):
+    with open(path, "rb") as handle:
+        return handle.read(8)
+
+
+def classes_of(path):
+    """(classes, unreadable files) of a .NET, Java or Android program."""
+    try:
+        return dotnet.types(_bytes(path)) if _head(path)[:2] == b"MZ" else java.read(path)
+    except (ValueError, KeyError, struct.error, IndexError, zipfile.BadZipFile) as error:
+        raise ValueError(str(error) or type(error).__name__)
+
+
+def of(path):
+    """What any supported program is able to do."""
+    try:
+        head = _head(path)
+        if macho.is_macho(head) or str(path).lower().endswith(".ipa"):
+            return macho.abilities(macho.load(path)[0])
+        if head[:2] == b"MZ":
+            image = pe.PE(_bytes(path))
+            if not image.dotnet:
+                return from_imports(image.imports())
+            return from_classes(classes_of(path)[0], DOTNET, DOTNET_LIBRARY)
+        return from_classes(classes_of(path)[0])
+    except (struct.error, IndexError, KeyError, zipfile.BadZipFile) as error:
+        raise ValueError(str(error) or type(error).__name__)
 
 
 def to_text(found, limit=6):

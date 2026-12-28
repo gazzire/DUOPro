@@ -1,11 +1,10 @@
 import argparse
 import json
-import struct
 import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, catalog, deep, dotnet, ghidra, java, hunt, judge, macho, pe, render, roadmap, signatures
+from . import __version__, abilities, alexandria, catalog, deep, ghidra, java, hunt, judge, render, roadmap, signatures
 from .core import analyze
 
 
@@ -79,30 +78,13 @@ def main(argv=None):
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
-    if args.can:
+    if args.can or args.classes is not None:
         try:
-            with open(args.target, "rb") as handle:
-                head = handle.read(8)
-            windows = head[:2] == b"MZ"
-            if macho.is_macho(head) or args.target.lower().endswith(".ipa"):
-                found = macho.abilities(macho.load(args.target)[0])
-            elif windows and pe.PE(Path(args.target).read_bytes()).dotnet:
-                found = abilities.from_classes(dotnet.types(Path(args.target).read_bytes())[0], abilities.DOTNET, abilities.DOTNET_LIBRARY)
-            elif windows:
-                found = abilities.from_imports(pe.PE(Path(args.target).read_bytes()).imports())
-            else:
-                found = abilities.from_classes(java.read(args.target)[0])
-        except (OSError, ValueError, struct.error, IndexError, zipfile.BadZipFile) as error:
-            print(f"duopro: {error}", file=sys.stderr)
-            return 1
-        print(abilities.to_text(found))
-        return 0
-    if args.classes is not None:
-        try:
-            with open(args.target, "rb") as handle:
-                windows = handle.read(2) == b"MZ"
-            classes, problems = dotnet.types(Path(args.target).read_bytes()) if windows else java.read(args.target)
-        except (OSError, ValueError, KeyError, struct.error, IndexError, zipfile.BadZipFile) as error:
+            if args.can:
+                print(abilities.to_text(abilities.of(args.target)))
+                return 0
+            classes, problems = abilities.classes_of(args.target)
+        except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
         print(java.to_text(classes, args.classes) if classes else "no Java, Android or .NET code found")
