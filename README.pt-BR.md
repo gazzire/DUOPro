@@ -2,7 +2,7 @@
 
 [![Read in English](https://img.shields.io/badge/Read%20in-English-2ea44f)](README.md)
 
-Aponte para um programa, um aplicativo Android, a pasta de um programa ou um site. O DUOPro conta **do que ele é feito, o que consegue fazer, com quem conversa e o que não deu para examinar** — em português ou inglês.
+Aponte para um programa, um aplicativo Android, a pasta de um programa ou um site. O DUOPro conta **do que ele é feito, o que consegue fazer, com quem conversa e o que não deu para examinar**, em português ou inglês.
 
 Cada informação vem marcada como **visto** (lido no arquivo) ou **deduzido** (tirado de uma pista).
 

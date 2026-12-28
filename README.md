@@ -3,7 +3,7 @@
 [![tests](https://github.com/gazzire/DUOPro/actions/workflows/tests.yml/badge.svg)](https://github.com/gazzire/DUOPro/actions/workflows/tests.yml)
 [![Ler em Português](https://img.shields.io/badge/Ler%20em-Portugu%C3%AAs-2ea44f)](README.pt-BR.md)
 
-Point it at a program, an Android app, an installed folder or a website. DUOPro tells you **what it is made of, what it can do, what it talks to, and what could not be examined** — in plain English or Portuguese.
+Point it at a program, an Android app, an installed folder or a website. DUOPro tells you **what it is made of, what it can do, what it talks to, and what could not be examined**, in plain English or Portuguese.
 
 Every finding is marked **seen** (read from the file) or **inferred** (deduced from a clue).
 

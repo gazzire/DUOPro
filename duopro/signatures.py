@@ -54,7 +54,7 @@ CAPABILITIES = {
     "Prints": r"^(StartDoc|OpenPrinter)",
 }
 
-# (label, byte marker) — packers, installers and compilers (Detect It Easy style)
+# (label, byte marker): packers, installers and compilers (Detect It Easy style)
 MARKERS = [
     ("Packed with UPX", rb"UPX!"),
     ("Installer: NSIS", rb"Nullsoft.NSIS"),
