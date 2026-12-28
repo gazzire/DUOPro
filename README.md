@@ -45,6 +45,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - Reads Android manifests and DEX classes, ELF programs, Electron `asar` archives and PyInstaller packages.
 - In .NET programs, lists types and methods, so `--find` shows where a feature lives.
 - `--decompile WORD` shows code through an installed [Ghidra](https://github.com/NationalSecurityAgency/ghidra) (needs JDK 25). Unpack both into `C:\Ferramentas` or set `GHIDRA_HOME`.
+- When the [REA](https://github.com/morluto/rea) MCP server is registered, reports point to it for deeper analysis and the skill uses both.
 - `--map` groups the catalog by function and says what DUOPro already does in each.
 - `--rules my.json` applies your own patterns: `{"label": "regex"}`.
 - `--deep` also runs Detect It Easy, capa, FLOSS, rabin2 or ILSpy when already installed.

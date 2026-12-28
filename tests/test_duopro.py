@@ -212,6 +212,16 @@ class Decompiler(unittest.TestCase):
                 ghidra.decompile(__file__)
 
 
+class Rea(unittest.TestCase):
+    def test_detects_registration(self):
+        from duopro import tools
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(tools.shutil, "which", return_value=None):
+            config = Path(folder, "claude.json")
+            self.assertFalse(tools.rea_ready(config))
+            config.write_text('{"mcpServers": {"rea": {}}}', encoding="utf-8")
+            self.assertTrue(tools.rea_ready(config))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}

@@ -49,6 +49,7 @@ RULES = [
     (r"^DWG/DXF:", "Leitura de DWG/DXF:"), (r"^UI:", "Tela:"), (r"^Engine:", "Motor:"), (r"^Graphics:", "Gráficos:"),
     (r"^Data:", "Banco de dados:"), (r"^Network:", "Rede:"), (r"^Security:", "Segurança:"), (r"^Cloud:", "Nuvem:"), (r"^AI:", "IA:"),
     # suggestions
+    (r"^Ask your assistant to go deeper with the REA tools \(connected on this computer\)", "Peça ao assistente para ir mais fundo com as ferramentas do REA (ligadas neste computador)"),
     (r"^Decompile the code into readable pseudo-C", "Transformar o código em algo legível"),
     (r"^Run step by step and watch memory", "Rodar passo a passo e olhar a memória"),
     (r"^Capture what the program sends over the network", "Capturar o que o programa envia pela rede"),

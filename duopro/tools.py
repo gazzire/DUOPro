@@ -1,6 +1,8 @@
 """Points to the specialist tool for what DUOPro does not do. Nothing is downloaded or run."""
+import json
 import os
 import shutil
+from pathlib import Path
 
 from . import ghidra
 
@@ -13,6 +15,17 @@ TOOLS = {
     "ilspy": ("ILSpy", ("ilspycmd", "ILSpy"), "https://github.com/icsharpcode/ILSpy", "Recover .NET source code"),
     "jadx": ("JADX", ("jadx", "jadx-gui"), "https://github.com/skylot/jadx", "Turn Android code back into Java"),
 }
+
+
+def rea_ready(config=None):
+    """True when the REA MCP server is registered in Claude Code or `rea` is on PATH."""
+    config = config or Path.home() / ".claude.json"
+    try:
+        if "rea" in json.loads(config.read_text(encoding="utf-8")).get("mcpServers", {}):
+            return True
+    except (OSError, ValueError, AttributeError):
+        pass
+    return bool(shutil.which("rea"))
 
 
 def installed(key):
@@ -35,6 +48,8 @@ def suggest(report):
         wanted += ["die", "ghidra"]
     if report.kind != "website" and "Uses the network" in report.values("capabilities"):
         wanted.append("wireshark")
+    if report.kind != "data or text file" and rea_ready():
+        report.add("next", "Ask your assistant to go deeper with the REA tools (connected on this computer)", sure=False)
     for key in wanted:
         name, _, site, purpose = TOOLS[key]
         state = "installed on this computer" if installed(key) else f"not installed: {site}"
