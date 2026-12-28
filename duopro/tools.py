@@ -2,6 +2,8 @@
 import os
 import shutil
 
+from . import ghidra
+
 # name, commands that reveal an installation, official site, what it is for
 TOOLS = {
     "ghidra": ("Ghidra", ("ghidraRun", "ghidraRun.bat"), "https://github.com/NationalSecurityAgency/ghidra", "Decompile the code into readable pseudo-C"),
@@ -14,6 +16,8 @@ TOOLS = {
 
 
 def installed(key):
+    if key == "ghidra" and ghidra.locate():
+        return True
     return any(shutil.which(command) for command in TOOLS[key][1]) or (
         key == "wireshark" and os.path.exists(r"C:\Program Files\Wireshark\Wireshark.exe"))
 

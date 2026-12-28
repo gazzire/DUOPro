@@ -7,7 +7,7 @@ from . import catalog
 # function, words that place a repository in it, level in DUOPro (done / partial / missing), note
 FUNCTIONS = [
     ("Identificar arquivo, compilador e empacotador", r"detect.?it|\bdie\b|packer|unpack|entropy|pe.?bear|\bpe\b", "parte", "cabeçalhos, pistas e entropia; não desempacota"),
-    ("Descompilar código nativo", r"decompil|ghidra|\bida\b|binary.?ninja|retdec|lifter", "falta", "usar o Ghidra"),
+    ("Descompilar código nativo", r"decompil|ghidra|\bida\b|binary.?ninja|retdec|lifter", "parte", "mostra o código pelo Ghidra instalado (--decompile)"),
     ("Desmontar instruções", r"disassembl|capstone|zydis|radare|rizin|assembler", "falta", ""),
     ("Depurar e acompanhar a execução", r"debugg|x64dbg|\bgdb\b|lldb|tracer|tracing|emulat|unicorn|qiling", "falta", "o DUOPro não executa o alvo"),
     ("Instrumentar e interceptar", r"frida|hook|instrument|dynamorio", "falta", "o DUOPro não executa o alvo"),

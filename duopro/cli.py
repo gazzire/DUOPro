@@ -4,7 +4,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, alexandria, catalog, deep, hunt, judge, render, roadmap, signatures
+from . import __version__, alexandria, catalog, deep, ghidra, hunt, judge, render, roadmap, signatures
 from .core import analyze
 
 
@@ -25,6 +25,7 @@ def main(argv=None):
                         help="bring the reverse engineering category of the Alexandria library")
     parser.add_argument("--undo", action="store_true", help="remove the last thing learned")
     parser.add_argument("--history", action="store_true", help="show what was learned and undone")
+    parser.add_argument("--decompile", nargs="?", const="", metavar="WORD", help="show code with Ghidra (functions named like WORD or using that text)")
     parser.add_argument("--map", action="store_true", help="functions of the catalog and what DUOPro already does (Portuguese)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -75,6 +76,13 @@ def main(argv=None):
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
+    if args.decompile is not None:
+        try:
+            print(ghidra.decompile(Path(args.target), args.decompile) or "no function matched")
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
     if other:
         print(render.compare(report, other, args.lang))
     elif args.json:

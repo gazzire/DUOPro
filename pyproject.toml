@@ -19,4 +19,4 @@ duopro-mcp = "duopro.mcp:serve"
 packages = ["duopro"]
 
 [tool.setuptools.package-data]
-duopro = ["catalog.json", "descriptions.json"]
+duopro = ["catalog.json", "descriptions.json", "ghidra_scripts/*.java"]

@@ -187,7 +187,7 @@ class Assistant(unittest.TestCase):
         mcp.serve([json.dumps(x).encode() for x in lines] + [b"not json"], sink)
         replies = [json.loads(x) for x in sink.getvalue().splitlines()]
         self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4, None])
-        self.assertEqual(len(replies[1]["result"]["tools"]), 3)
+        self.assertEqual(len(replies[1]["result"]["tools"]), 4)
         self.assertIn("ghidra", replies[2]["result"]["content"][0]["text"])
         self.assertTrue(replies[3]["result"]["isError"])
 
@@ -202,6 +202,14 @@ class DotNet(unittest.TestCase):
         report = analyze(str(self.PATH), "XmlDocument.Load")
         self.assertTrue(any("System.Xml.XmlDocument.Load" in value for _, value in report.find("XmlDocument.Load")))
         self.assertTrue(any(".NET types" in text for text in report.values("identity")))
+
+
+class Decompiler(unittest.TestCase):
+    def test_explains_when_ghidra_is_missing(self):
+        from duopro import ghidra
+        with mock.patch.object(ghidra, "locate", return_value=None):
+            with self.assertRaisesRegex(ValueError, "Ghidra not found"):
+                ghidra.decompile(__file__)
 
 
 class SelfBuilding(unittest.TestCase):
