@@ -64,19 +64,6 @@ CAPABILITIES_UNIX = {
     "Touches other processes' memory": r"^(process_vm_|ptrace)",
 }
 
-# (label, byte marker): packers, installers and compilers (Detect It Easy style)
-MARKERS = [
-    ("Packed with UPX", rb"UPX!"),
-    ("Installer: NSIS", rb"Nullsoft.NSIS"),
-    ("Installer: Inno Setup", rb"Inno Setup"),
-    ("Installer: InstallShield", rb"InstallShield"),
-    ("Built with Go", rb"Go build ID:"),
-    ("Built with Rust", rb"/rustc/"),
-    ("Built with Delphi", rb"Borland\\Delphi|Embarcadero Delphi"),
-    ("Built with PyInstaller (Python inside)", rb"_MEIPASS|PyInstaller"),
-    ("Built with AutoIt", rb"AU3!EA06"),
-]
-
 # signature -> label, for files hidden inside other files (binwalk style)
 EMBEDDED = [
     (rb"PK\x03\x04", "ZIP archive"), (rb"%PDF-1\.", "PDF document"),

@@ -41,11 +41,10 @@ def suggest(report):
     if report.kind.startswith("Windows"):
         managed = any(t.startswith("Written for .NET") for t in report.values("identity"))
         wanted += ["ilspy"] if managed else ["ghidra", "x64dbg"]
-        wanted.append("die")
     elif report.kind == "Android app (APK)":
         wanted.append("jadx")
     elif report.kind == "program folder":
-        wanted += ["die", "ghidra"]
+        wanted.append("ghidra")
     if report.kind != "website" and "Uses the network" in report.values("capabilities"):
         wanted.append("wireshark")
     if report.kind != "data or text file" and rea_ready():

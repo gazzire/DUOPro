@@ -25,6 +25,7 @@ RULES = [
     (r"^Carries a digital signature \(not validated\)$", "Tem assinatura digital (não conferida)"),
     (r"^Not digitally signed$", "Sem assinatura digital"),
     (r"^Written for \.NET.*", "Feito em .NET: o ILSpy recupera quase todo o código"),
+    (r"^Compiler not recognised(.*)", r"Compilador não reconhecido\1"), (r"^Compiler: (.*)", r"Compilador: \1"),
     (r"^Packed with (.*)", r"Compactado com \1"), (r"^Installer: (.*)", r"Instalador: \1"),
     (r"^Built with (.*) \((.*) inside\)", r"Feito com \1 (\2 por dentro)"), (r"^Built with (.*)", r"Feito com \1"),
     (r"^(\d+) files inside$", r"\1 arquivos dentro"), (r"^(\d+) files in the folder$", r"\1 arquivos na pasta"),
