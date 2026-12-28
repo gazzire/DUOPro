@@ -13,8 +13,8 @@ Cada informação vem marcada como **visto** (lido no arquivo) ou **deduzido** (
 Precisa só do Python 3.10 ou mais novo.
 
 ```bash
-git clone https://github.com/gazzire/duopro
-cd duopro
+git clone https://github.com/gazzire/DUOPro
+cd DUOPro
 python -m duopro --ui --lang pt                 # tela no navegador
 python -m duopro programa.exe --lang pt         # relatório no terminal
 python -m duopro app.apk --lang pt --html report.html
