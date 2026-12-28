@@ -2,9 +2,9 @@
 import secrets
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlparse
 
-from . import render
+from . import catalog, render
 from .core import analyze
 
 TOKEN = secrets.token_urlsafe(24)
@@ -14,12 +14,26 @@ FORM = {
 }
 
 
+CATALOG = {"en": "Tool catalog", "pt": "Catálogo de ferramentas"}
+
+
 def form(lang):
     title, target, term, button = FORM[lang]
-    return (f"<h1>DUOPro</h1><p>{title} · <a href='/?lang=en'>English</a> · <a href='/?lang=pt'>Português</a></p>"
+    return (f"<h1>DUOPro</h1><p>{title} · <a href='/?lang=en'>English</a> · <a href='/?lang=pt'>Português</a> · <a href='/catalog?lang={lang}'>{CATALOG[lang]}</a></p>"
             f"<form method=post><input type=hidden name=token value='{TOKEN}'><input type=hidden name=lang value={lang}>"
             f"<p><input type=text name=target placeholder='{target}' required></p>"
             f"<p><input type=text name=term placeholder='{term}'></p><button>{button}</button></form>")
+
+
+def catalog_page(lang, word):
+    title, search_label = ("Tool catalog", "Search") if lang == "en" else ("Catálogo de ferramentas", "Procurar")
+    total, rows = catalog.search(word, 100)
+    esc = render.html.escape
+    items = "".join(f"<li><a href='https://github.com/{esc(n)}' rel=noreferrer>{esc(n)}</a> <small>{s:,} ★ · {esc(c)} · {esc(l or '-')}</small></li>"
+                    for n, s, l, c, _ in rows)
+    return (f"<h1>{title}</h1><p><a href='/?lang={lang}'>DUOPro</a> · {total}</p><form method=get action=/catalog>"
+            f"<input type=hidden name=lang value={lang}><p><input type=text name=q value='{esc(word, quote=True)}'></p>"
+            f"<button>{search_label}</button></form><ul>{items}</ul>")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -43,7 +57,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local():
             return self.reply("forbidden", 403)
-        lang = "pt" if "lang=pt" in self.path else "en"
+        url = urlparse(self.path)
+        query = parse_qs(url.query)
+        lang = "pt" if query.get("lang") == ["pt"] else "en"
+        if url.path == "/catalog":
+            return self.reply(catalog_page(lang, query.get("q", [""])[0][:80]))
         self.reply(form(lang))
 
     def do_POST(self):

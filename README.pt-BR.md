@@ -38,9 +38,25 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 | ILSpy | identificação de programas .NET |
 | Ferramentas do navegador | scripts, formulários e chamadas de um site |
 
+## Catálogo e novas leituras
+
+- `python -m duopro --catalog apk` procura em 750 projetos abertos, separados dos 1.507 repositórios do GitHub marcados `reverse-engineering` com mais de 100 estrelas (retrato de 2026-12-27, seleção automática, sem revisão um a um). Ficaram de fora crack, trapaça, ataque, listas, cursos e projetos arquivados. Também aparece na tela.
+- Lê manifesto e classes de aplicativos Android, programas ELF, pacotes `asar` do Electron e pacotes PyInstaller.
+- `--rules minhas.json` aplica suas próprias regras: `{"nome": "expressão"}`.
+- `--deep` também roda Detect It Easy, capa, FLOSS, rabin2 ou ILSpy, se já estiverem instalados.
+
 ## Para ir mais fundo
 
 O DUOPro **não** descompila, não depura e não captura a rede. O relatório indica a ferramenta certa e se ela já está instalada: [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/), [Wireshark](https://www.wireshark.org/), [Detect It Easy](https://github.com/horsicq/Detect-It-Easy), [ILSpy](https://github.com/icsharpcode/ILSpy), [JADX](https://github.com/skylot/jadx).
+
+## Usar por um assistente de IA
+
+```bash
+pip install .
+claude mcp add duopro -- duopro-mcp
+```
+
+Ferramentas: `inspect`, `compare`, `find_tool`. Vêm junto uma [skill](skills/duopro/SKILL.md), um [agente](agents/duopro-analyst.md) e [prompts prontos](prompts/reverse-engineering.md).
 
 ## Segurança
 

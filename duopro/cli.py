@@ -4,7 +4,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, render
+from . import __version__, catalog, deep, render, signatures
 from .core import analyze
 
 
@@ -16,6 +16,9 @@ def main(argv=None):
     parser.add_argument("--html", metavar="FILE", help="save an HTML report")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--lang", choices=("en", "pt"), default="en")
+    parser.add_argument("--deep", action="store_true", help="also run specialist tools already installed")
+    parser.add_argument("--rules", metavar="FILE", help='your own JSON rules: {"label": "regex"}')
+    parser.add_argument("--catalog", nargs="?", const="", metavar="WORD", help="search the catalog of open tools")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--version", action="version", version=__version__)
@@ -26,10 +29,17 @@ def main(argv=None):
         from .server import serve
         serve(args.port, args.lang)
         return 0
+    if args.catalog is not None:
+        print(catalog.to_text(args.catalog))
+        return 0
     if not args.target:
         parser.error("give a target, or use --ui")
     try:
+        if args.rules:
+            signatures.load_rules(args.rules)
         report = analyze(args.target, args.find)
+        if args.deep and Path(args.target).is_file():
+            deep.run(report, Path(args.target).resolve())
         other = analyze(args.compare) if args.compare else None
         if args.html:
             Path(args.html).write_text(render.to_html(report, args.lang, args.find), encoding="utf-8")

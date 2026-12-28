@@ -1,4 +1,5 @@
 """Knowledge base. Every entry is matched against names found inside the target."""
+import json
 import re
 
 # label -> regex (case-insensitive) searched in strings, imports and file names
@@ -54,6 +55,15 @@ CAPABILITIES = {
     "Prints": r"^(StartDoc|OpenPrinter)",
 }
 
+# same idea for Linux/Android symbol names
+CAPABILITIES_UNIX = {
+    "Reads and writes files": r"^(fopen|open(at)?(64)?$|unlink|rename)",
+    "Uses the network": r"^(socket|connect$|getaddrinfo|curl_|SSL_connect)",
+    "Starts other programs": r"^(execv|execl|fork$|posix_spawn|system$|popen)",
+    "Uses cryptography": r"^(EVP_|AES_|RSA_|SHA\d)",
+    "Touches other processes' memory": r"^(process_vm_|ptrace)",
+}
+
 # (label, byte marker): packers, installers and compilers (Detect It Easy style)
 MARKERS = [
     ("Packed with UPX", rb"UPX!"),
@@ -74,7 +84,7 @@ EMBEDDED = [
     (rb"7z\xbc\xaf\x27\x1c", "7-Zip archive"), (rb"MSCF\x00\x00\x00\x00", "Cabinet archive"),
 ]
 
-SECRET = re.compile(r"(AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_\-]{35}|\bsk-(?:ant|proj)-[A-Za-z0-9_\-]{20,}|\bsk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,})")
+SECRET = re.compile(r"(AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_\-]{35}|\bsk-(?:ant|proj)-[A-Za-z0-9_\-]{20,}|\bsk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\[rn]|\s)+[A-Za-z0-9+/]{40,}|eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,})")
 URL = re.compile(r"\bhttps?://(?:localhost|[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+)(?::\d+)?(?:/[^\s\"'<>\\)]*)?")
 NOISE_HOSTS = ("schemas.", "www.w3.org", "ocsp.", "crl.", "digicert", "sectigo", "verisign", "globalsign", "purl.org", "ns.adobe.com", "microsoft.com/pki")
 
@@ -82,6 +92,20 @@ NOISE_HOSTS = ("schemas.", "www.w3.org", "ocsp.", "crl.", "digicert", "sectigo",
 def mask(secret):
     """Never copy a credential into a report."""
     return secret[:4] + "…" + f"({len(secret)} chars, hidden)"
+
+
+def load_rules(path):
+    """{"label": "regular expression"} from a JSON file written by the user."""
+    with open(path, encoding="utf-8") as handle:
+        rules = json.load(handle)
+    if not isinstance(rules, dict):
+        raise ValueError("rules file must be a JSON object: {label: pattern}")
+    try:
+        for pattern in rules.values():
+            re.compile(pattern)
+    except (re.error, TypeError) as error:
+        raise ValueError(f"bad pattern in rules file: {error}")
+    COMPONENTS.update({f"Your rule: {label}": pattern for label, pattern in rules.items()})
 
 
 def scan_strings(report, strings, where):

@@ -1,4 +1,6 @@
+import io
 import json
+import struct
 import sys
 import tempfile
 import threading
@@ -9,7 +11,7 @@ import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from duopro import cli, render, server, signatures, web
+from duopro import catalog, cli, formats, mcp, render, server, signatures, web
 from duopro.core import Report, analyze, entropy, extract_strings
 
 
@@ -95,6 +97,92 @@ class Basics(unittest.TestCase):
         report = analyze(sys.executable)
         self.assertIn("Windows program", report.kind)
         self.assertTrue(report.values("parts"))
+
+
+def tiny_elf():
+    """64-bit ELF with one needed library and one imported function."""
+    names = b"\0libc.so.6\0socket\0"
+    dynamic = struct.pack("<qQqQ", 1, 1, 0, 0)
+    symbols = bytes(24) + struct.pack("<IBBHQQ", 11, 0x12, 0, 0, 0, 0)
+    body = names + dynamic + symbols
+    start = 64
+    sections = [(0, 0, 0, 0), (3, start, len(names), 0), (6, start + len(names), len(dynamic), 1),
+                (11, start + len(names) + len(dynamic), len(symbols), 1)]
+    header = bytearray(64)
+    header[:6] = b"\x7fELF\x02\x01"
+    struct.pack_into("<H", header, 18, 62)
+    struct.pack_into("<Q", header, 0x28, start + len(body))
+    struct.pack_into("<HH", header, 0x3A, 64, len(sections))
+    table = b"".join(struct.pack("<IIQQQQIIQQ", 0, kind, 0, 0, off, size, link, 0, 0, 0) for kind, off, size, link in sections)
+    return bytes(header) + body + table
+
+
+class Formats(unittest.TestCase):
+    def test_elf(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "lib.so"
+            path.write_bytes(tiny_elf())
+            report = analyze(str(path))
+        self.assertIn("libc.so.6", report.values("parts"))
+        self.assertIn("Uses the network", report.values("capabilities"))
+
+    def test_asar(self):
+        header = json.dumps({"files": {"package.json": {"offset": "0", "size": 28}}}).encode()
+        body = b'{"dependencies":{"pdfium":1}}'[:28]
+        data = struct.pack("<IIII", 4, len(header) + 8, len(header) + 4, len(header)) + header + body
+        self.assertEqual(formats.asar(data)["package.json"], body)
+
+    def test_pyinstaller(self):
+        entry = struct.pack(">IIIIBc", 24, 0, 0, 0, 0, b"s") + b"main\0\0"
+        cookie = struct.pack(">8sIIiI", b"MEI\014\013\012\013\016", len(entry) + 88, 0, len(entry), 312) + bytes(64)
+        self.assertEqual(formats.pyinstaller(b"MZ" + entry + cookie), (312, ["main"]))
+
+    def test_damaged_files_do_not_crash(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, head in (("a.so", b"\x7fELF"), ("a.dex", b"dex\n"), ("a.asar", b"\x04\0\0\0")):
+                path = Path(folder) / name
+                path.write_bytes(head + b"\xff" * 200)
+                self.assertTrue(analyze(str(path)).blind, name)
+
+    def test_pem_header_alone_is_not_a_key(self):
+        report = Report("x")
+        signatures.scan_strings(report, ["-----BEGIN RSA PRIVATE KEY-----", "parser"], "a.js")
+        self.assertFalse(report.values("warnings"))
+        signatures.scan_strings(report, ["-----BEGIN RSA PRIVATE KEY-----", "A" * 64], "b.pem")
+        self.assertTrue(report.values("warnings"))
+
+    def test_user_rules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "rules.json"
+            path.write_text('{"mine": "zebra[0-9]+"}')
+            signatures.load_rules(path)
+        report = Report("x")
+        signatures.scan_strings(report, ["zebra42"], "a")
+        signatures.COMPONENTS.pop("Your rule: mine")
+        self.assertIn("Your rule: mine  [a]", report.values("components"))
+
+    def test_catalog(self):
+        total, rows = catalog.search("ghidra")
+        self.assertGreater(total, 1)
+        self.assertEqual(rows[0][0], "NationalSecurityAgency/ghidra")
+
+
+class Assistant(unittest.TestCase):
+    def test_mcp_conversation(self):
+        lines = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                 {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                 {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                 {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                  "params": {"name": "find_tool", "arguments": {"word": "ghidra"}}},
+                 {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                  "params": {"name": "inspect", "arguments": {"target": "does-not-exist"}}}]
+        sink = io.BytesIO()
+        mcp.serve([json.dumps(x).encode() for x in lines] + [b"not json"], sink)
+        replies = [json.loads(x) for x in sink.getvalue().splitlines()]
+        self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4, None])
+        self.assertEqual(len(replies[1]["result"]["tools"]), 3)
+        self.assertIn("ghidra", replies[2]["result"]["content"][0]["text"])
+        self.assertTrue(replies[3]["result"]["isError"])
 
 
 class Screen(unittest.TestCase):

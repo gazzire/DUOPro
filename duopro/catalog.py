@@ -1,0 +1,24 @@
+"""Catalog of open reverse engineering projects on GitHub (names, stars, licence)."""
+import json
+from pathlib import Path
+
+
+def load():
+    return json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
+
+
+def search(word="", limit=40):
+    """Return (total matches, first `limit` rows) ordered by stars."""
+    word = word.lower().strip()
+    rows = [r for r in load()["tools"] if word in " ".join(map(str, r)).lower()]
+    return len(rows), rows[:limit]
+
+
+def to_text(word="", limit=40):
+    data = load()
+    total, rows = search(word, limit)
+    out = [f"{len(data['tools'])} tools kept from {data['examined']} repositories ({data['date']}). "
+           f"{total} match, showing {len(rows)}."]
+    out += [f"  {stars:>7,}  https://github.com/{name}  [{category}; {licence or 'no licence declared'}]"
+            for name, stars, licence, category, _ in rows]
+    return "\n".join(out)

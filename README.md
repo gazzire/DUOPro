@@ -39,9 +39,25 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 | ILSpy | .NET detection |
 | Browser DevTools | scripts, forms and endpoints of a site |
 
+## Tool catalog and new readers
+
+- `python -m duopro --catalog apk` searches 750 open projects picked from the 1,507 GitHub repositories tagged `reverse-engineering` with more than 100 stars (snapshot of 2026-12-27, automatic selection, not reviewed one by one). Cracking, cheating and attack tools, lists, courses and archived projects were left out. Also in the web screen.
+- Reads Android manifests and DEX classes, ELF programs, Electron `asar` archives and PyInstaller packages.
+- `--rules my.json` applies your own patterns: `{"label": "regex"}`.
+- `--deep` also runs Detect It Easy, capa, FLOSS, rabin2 or ILSpy when already installed.
+
 ## When you need to go deeper
 
 DUOPro does **not** decompile, debug or capture network traffic. The report says which tool to use next and whether it is already installed: [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/), [Wireshark](https://www.wireshark.org/), [Detect It Easy](https://github.com/horsicq/Detect-It-Easy), [ILSpy](https://github.com/icsharpcode/ILSpy), [JADX](https://github.com/skylot/jadx).
+
+## Use it from an AI assistant
+
+```bash
+pip install .
+claude mcp add duopro -- duopro-mcp
+```
+
+Tools: `inspect`, `compare`, `find_tool`. Also included: a [skill](skills/duopro/SKILL.md), an [agent](agents/duopro-analyst.md) and [ready prompts](prompts/reverse-engineering.md).
 
 ## Safety
 

@@ -6,18 +6,18 @@ from .portuguese import translate
 LABELS = {
     "en": {"title": "DUOPro report", "type": "Type", "identity": "What it is", "components": "Building blocks",
            "capabilities": "What it can do", "parts": "Parts", "traffic": "What it sends and calls",
-           "addresses": "Web addresses found", "structure": "Structure", "next": "Next step, if you need to go deeper", "warnings": "Attention",
+           "addresses": "Web addresses found", "structure": "Structure", "next": "Next step, if you need to go deeper", "names": "Names found inside", "external": "What installed tools said", "warnings": "Attention",
            "blind": "What could NOT be examined", "hits": "Where “{}” appears", "nohits": "nothing found",
            "added": "Only in the second", "removed": "Only in the first",
            "seen": "seen", "inferred": "inferred"},
     "pt": {"title": "Relatório DUOPro", "type": "Tipo", "identity": "O que é", "components": "Peças usadas",
            "capabilities": "O que consegue fazer", "parts": "Partes", "traffic": "O que envia e chama",
-           "addresses": "Endereços de internet achados", "structure": "Estrutura", "next": "Próximo passo, para ir mais fundo", "warnings": "Atenção",
+           "addresses": "Endereços de internet achados", "structure": "Estrutura", "next": "Próximo passo, para ir mais fundo", "names": "Nomes encontrados por dentro", "external": "O que as ferramentas instaladas disseram", "warnings": "Atenção",
            "blind": "O que NÃO deu para examinar", "hits": "Onde aparece “{}”", "nohits": "nada encontrado",
            "added": "Só no segundo", "removed": "Só no primeiro",
            "seen": "visto", "inferred": "deduzido"},
 }
-ORDER = ["warnings", "identity", "components", "capabilities", "traffic", "addresses", "parts", "structure", "next"]
+ORDER = ["warnings", "identity", "components", "capabilities", "traffic", "addresses", "parts", "names", "structure", "external", "next"]
 
 
 def blocks(report, lang="en", term=None):

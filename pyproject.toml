@@ -13,6 +13,10 @@ dependencies = []
 
 [project.scripts]
 duopro = "duopro.cli:main"
+duopro-mcp = "duopro.mcp:serve"
 
 [tool.setuptools]
 packages = ["duopro"]
+
+[tool.setuptools.package-data]
+duopro = ["catalog.json"]

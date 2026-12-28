@@ -1,12 +1,13 @@
 """Analysis of local files and installed-program folders."""
 import io
+import json
 import os
 import re
 import struct
 import zipfile
 from pathlib import Path
 
-from . import pe, signatures as sig
+from . import formats, pe, signatures as sig
 from .core import Report, entropy, extract_strings, read_capped, sha256
 
 MEMBER_CAP = 16 * 1024 * 1024
@@ -24,16 +25,25 @@ def analyze_file(path, report=None, deep=True):
         _program(report, data, path.name, deep)
     elif data[:4] == b"PK\x03\x04":
         _package(report, path)
+    elif path.suffix.lower() == ".asar":
+        report.kind = "Electron archive (asar)"
+        _asar(report, data, path.name)
+    elif data[:4] == b"\x7fELF":
+        report.kind = "Linux/Android program (ELF)"
+        _elf(report, data, path.name)
+    elif data[:4] == b"dex\n":
+        report.kind = "Android code (DEX)"
+        _dex(report, data, path.name)
     else:
-        kinds = {b"\x7fELF": "Linux/Android program (ELF)", b"%PDF": "PDF document",
-                 b"AC10": "AutoCAD drawing (DWG)", b"dex\n": "Android code (DEX)",
+        kinds = {b"%PDF": "PDF document",
+                 b"AC10": "AutoCAD drawing (DWG)",
                  b"\xcf\xfa\xed\xfe": "macOS program (Mach-O)"}
         report.kind = kinds.get(data[:4], "data or text file")
         if data[:4] == b"AC10":
             report.add("identity", f"DWG version code: {data[:6].decode('latin1')}")
         sig.scan_strings(report, extract_strings(data), path.name)
-        if data[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe"):
-            report.cannot("ELF/Mach-O: imports and sections are not parsed yet (strings only)")
+        if data[:4] == b"\xcf\xfa\xed\xfe":
+            report.cannot("Mach-O: imports and sections are not parsed yet (strings only)")
     return report
 
 
@@ -66,6 +76,14 @@ def _program(report, data, name, deep):
             hits = sum(1 for _ in re.finditer(pattern, data[1024:]))
             if hits:
                 report.add("structure", f"Embedded {label}: {hits}x", sure=False)
+        try:
+            python, packed = formats.pyinstaller(data)
+            report.add("identity", f"PyInstaller package, Python {python // 100}.{python % 100}, {len(packed)} items")
+            report.keep(f"{name} packed", packed)
+            for item in [n for n in packed if n.endswith((".py", ".pyc")) or "." not in n][:60]:
+                report.add("names", item)
+        except formats.PARSE_ERRORS:
+            pass
         report.cannot("Internal logic was not decompiled (use Ghidra or ILSpy for that)")
         report.cannot("The program was never run: behaviour at run time is unknown")
     for dll, functions in imports.items():
@@ -106,6 +124,10 @@ def _package(report, path):
             data = archive.read(entry)
             spent += len(data)
             if entry.filename == "AndroidManifest.xml":
+                _manifest(report, data)
+            if data[:4] == b"dex\n":
+                _dex(report, data, entry.filename)
+            if entry.filename == "AndroidManifest.xml":
                 for item in sorted(set(extract_strings(data, 4))):
                     if item.startswith("android.permission."):
                         report.add("capabilities", "Android permission: " + item.split(".")[-1])
@@ -114,6 +136,87 @@ def _package(report, path):
             report.add("identity", f"Native code for {abi}")
         if apk:
             report.cannot("DEX code was not decompiled back to Java (use JADX for that)")
+
+
+def _manifest(report, data):
+    try:
+        elements = formats.android_manifest(data)
+    except formats.PARSE_ERRORS:
+        return
+    for tag, attributes in elements:
+        name = attributes.get("name", "")
+        if tag == "manifest":
+            report.add("identity", f"Package: {attributes.get('package', '?')}")
+            if attributes.get("versionName"):
+                report.add("identity", f"Version: {attributes['versionName']}")
+        elif tag == "uses-sdk" and attributes.get("targetSdkVersion"):
+            report.add("identity", f"Targets Android API {attributes['targetSdkVersion']}")
+        elif tag == "uses-permission" and name:
+            report.add("capabilities", "Android permission: " + name.split(".")[-1])
+        elif tag in ("activity", "service", "receiver", "provider") and name:
+            report.add("names", f"{tag}: {name}")
+        elif tag == "application" and attributes.get("debuggable") == "true":
+            report.add("warnings", "The app is marked as debuggable")
+
+
+def _dex(report, data, where):
+    try:
+        classes, methods = formats.dex(data)
+    except formats.PARSE_ERRORS as error:
+        report.cannot(f"{where}: program structure could not be read ({error})")
+        return
+    report.add("identity", f"{where}: {len(classes)} classes")
+    report.keep(f"{where} class", classes)
+    report.keep(f"{where} method", methods)
+    packages = sorted({c.rsplit(".", 2)[0] if c.count(".") > 2 else c.rsplit(".", 1)[0] for c in classes if "." in c})
+    for package in packages[:40]:
+        report.add("names", f"code package: {package}")
+    sig.scan_strings(report, classes, where)
+
+
+def _elf(report, data, name):
+    try:
+        info = formats.elf(data)
+    except formats.PARSE_ERRORS as error:
+        report.cannot(f"{name}: program structure could not be read ({error})")
+    else:
+        report.add("identity", f"{info['bits']}-bit ({info['machine']})")
+        for library in info["needed"]:
+            report.add("parts", library)
+        report.keep(f"{name} imports", info["imports"])
+        report.keep(f"{name} exports", info["exports"])
+        for function in info["imports"]:
+            for capability, pattern in sig.CAPABILITIES_UNIX.items():
+                if re.search(pattern, function):
+                    report.add("capabilities", capability, sure=False)
+        report.cannot("Internal logic was not decompiled (use Ghidra or ILSpy for that)")
+    sig.scan_strings(report, extract_strings(data), name)
+
+
+def _asar(report, data, name):
+    try:
+        files = formats.asar(data)
+    except formats.PARSE_ERRORS as error:
+        report.cannot(f"{name}: program structure could not be read ({error})")
+        return
+    report.add("identity", f"{len(files)} files inside")
+    sig.scan_strings(report, list(files), "file list")
+    spent = 0
+    for inner, content in files.items():
+        if inner.endswith("package.json") and inner.count("/") == 0:
+            for dependency in _dependencies(content):
+                report.add("parts", dependency)
+        if inner.endswith((".js", ".json", ".html")) and "node_modules/" not in inner and spent < TOTAL_CAP // 4:
+            spent += len(content)
+            sig.scan_strings(report, extract_strings(content), inner)
+    report.cannot("Libraries inside node_modules were listed but not read")
+
+
+def _dependencies(content):
+    try:
+        return sorted(json.loads(content).get("dependencies", {}))
+    except (ValueError, AttributeError):
+        return []
 
 
 def analyze_folder(path, limit=400):
