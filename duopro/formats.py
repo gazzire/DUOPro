@@ -161,4 +161,70 @@ def pyinstaller(data):
     return python, names
 
 
+def dotnet(data, image, limit=60000):
+    """Names of the types and methods of a .NET program, read from its metadata (ECMA-335, part II).
+
+    Only the first seven tables are needed: Module, TypeRef, TypeDef, FieldPtr, Field, MethodPtr, MethodDef."""
+    cli = image.offset(image.dirs[14][0])
+    root = image.offset(struct.unpack_from("<I", data, cli + 8)[0])
+    if data[root:root + 4] != b"BSJB":
+        raise ValueError("no .NET metadata")
+    at = root + 16 + struct.unpack_from("<I", data, root + 12)[0]
+    count = struct.unpack_from("<H", data, at + 2)[0]
+    at += 4
+    streams = {}
+    for _ in range(min(count, 16)):
+        offset, size = struct.unpack_from("<II", data, at)
+        name = _cstr(data, at + 8, 32)
+        streams[name] = (root + offset, size)
+        at += 8 + (len(name) // 4 + 1) * 4
+    tables = streams.get("#~") or streams["#-"]
+    heaps = data[tables[0] + 6]
+    valid = struct.unpack_from("<Q", data, tables[0] + 8)[0]
+    rows, at = {}, tables[0] + 24
+    for table in range(64):
+        if valid >> table & 1:
+            rows[table] = struct.unpack_from("<I", data, at)[0]
+            at += 4
+    if heaps & 0x40:
+        at += 4
+    string, guid, blob = (4 if heaps & bit else 2 for bit in (1, 2, 4))
+
+    def index(table):
+        return 4 if rows.get(table, 0) > 0xFFFF else 2
+
+    def coded(tag_bits, *targets):
+        return 4 if max(rows.get(t, 0) for t in targets) >= 1 << (16 - tag_bits) else 2
+
+    width = {0: 2 + string + 3 * guid,
+             1: coded(2, 0, 26, 35, 1) + 2 * string,
+             2: 4 + 2 * string + coded(2, 2, 1, 27) + index(4) + index(6),
+             3: index(4), 4: 2 + string + blob, 5: index(6),
+             6: 8 + string + blob + index(8)}
+    start = {}
+    for table in range(7):
+        start[table] = at
+        at += rows.get(table, 0) * width[table]
+    names = streams["#Strings"][0]
+
+    def name_at(off):
+        return _cstr(data, names + int.from_bytes(data[off:off + string], "little"))
+
+    types, first_methods = [], []
+    for i in range(min(rows.get(2, 0), limit)):
+        row = start[2] + i * width[2]
+        name, namespace = name_at(row + 4), name_at(row + 4 + string)
+        types.append(f"{namespace}.{name}" if namespace else name)
+        end = row + width[2]
+        first_methods.append(int.from_bytes(data[end - index(6):end], "little"))
+    methods, owner = [], 0
+    for i in range(min(rows.get(6, 0), limit)):
+        # each type owns the methods from its first one up to the next type's first one
+        while owner + 1 < len(first_methods) and first_methods[owner + 1] <= i + 1:
+            owner += 1
+        row = start[6] + i * width[6]
+        methods.append(f"{types[owner] if types else '?'}.{name_at(row + 8)}")
+    return [t for t in types if t != "<Module>"], methods
+
+
 PARSE_ERRORS = (ValueError, KeyError, IndexError, TypeError, OverflowError, struct.error, zlib.error, RecursionError)

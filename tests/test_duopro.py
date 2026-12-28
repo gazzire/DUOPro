@@ -186,6 +186,18 @@ class Assistant(unittest.TestCase):
         self.assertTrue(replies[3]["result"]["isError"])
 
 
+@unittest.skipUnless(sys.platform == "win32", "needs a .NET program shipped with Windows")
+class DotNet(unittest.TestCase):
+    PATH = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Xml.dll")
+
+    def test_reads_types_and_methods(self):
+        if not self.PATH.exists():
+            self.skipTest("no .NET Framework")
+        report = analyze(str(self.PATH), "XmlDocument.Load")
+        self.assertTrue(any("System.Xml.XmlDocument.Load" in value for _, value in report.find("XmlDocument.Load")))
+        self.assertTrue(any(".NET types" in text for text in report.values("identity")))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}

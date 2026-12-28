@@ -84,8 +84,12 @@ def _program(report, data, name, deep):
                 report.add("names", item)
         except formats.PARSE_ERRORS:
             pass
+        if image.dotnet:
+            _dotnet(report, data, image, name)
         report.cannot("Internal logic was not decompiled (use Ghidra or ILSpy for that)")
         report.cannot("The program was never run: behaviour at run time is unknown")
+    if image.dotnet and not deep:
+        _dotnet(report, data, image, name)
     for dll, functions in imports.items():
         if deep:
             report.add("parts", f"{dll} ({len(functions)} functions)")
@@ -136,6 +140,20 @@ def _package(report, path):
             report.add("identity", f"Native code for {abi}")
         if apk:
             report.cannot("DEX code was not decompiled back to Java (use JADX for that)")
+
+
+def _dotnet(report, data, image, where):
+    try:
+        types, methods = formats.dotnet(data, image)
+    except formats.PARSE_ERRORS as error:
+        report.cannot(f"{where}: .NET names could not be read ({error})")
+        return
+    report.add("identity", f"{where}: {len(types)} .NET types, {len(methods)} methods")
+    report.keep(f"{where} type", types)
+    report.keep(f"{where} method", methods)
+    for space in sorted({t.rsplit(".", 1)[0] for t in types if "." in t})[:40]:
+        report.add("names", f"code package: {space}")
+    sig.scan_strings(report, types, where)
 
 
 def _manifest(report, data):

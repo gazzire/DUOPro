@@ -42,6 +42,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 
 - `python -m duopro --catalog apk` procura em 750 projetos abertos, separados dos 1.507 repositórios do GitHub marcados `reverse-engineering` com mais de 100 estrelas (retrato de 2026-12-27, seleção automática, sem revisão um a um). Ficaram de fora crack, trapaça, ataque, listas, cursos e projetos arquivados. Também aparece na tela.
 - Lê manifesto e classes de aplicativos Android, programas ELF, pacotes `asar` do Electron e pacotes PyInstaller.
+- Em programas .NET, lista os tipos e métodos, então `--find` mostra onde está uma função.
 - `--rules minhas.json` aplica suas próprias regras: `{"nome": "expressão"}`.
 - `--deep` também roda Detect It Easy, capa, FLOSS, rabin2 ou ILSpy, se já estiverem instalados.
 

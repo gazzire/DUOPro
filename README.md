@@ -43,6 +43,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 
 - `python -m duopro --catalog apk` searches 750 open projects picked from the 1,507 GitHub repositories tagged `reverse-engineering` with more than 100 stars (snapshot of 2026-12-27, automatic selection, not reviewed one by one). Cracking, cheating and attack tools, lists, courses and archived projects were left out. Also in the web screen.
 - Reads Android manifests and DEX classes, ELF programs, Electron `asar` archives and PyInstaller packages.
+- In .NET programs, lists types and methods, so `--find` shows where a feature lives.
 - `--rules my.json` applies your own patterns: `{"label": "regex"}`.
 - `--deep` also runs Detect It Easy, capa, FLOSS, rabin2 or ILSpy when already installed.
 
