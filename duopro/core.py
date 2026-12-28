@@ -90,7 +90,8 @@ def sha256(path):
 
 def analyze(target, term=None):
     WANTED.set(term)
-    from . import files, tools, web
+    from . import files, judge, tools, web
+    judge.load_learned()
     path = Path(target)
     if re.match(r"https?://", target, re.I):
         report = web.analyze_site(target)

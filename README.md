@@ -50,6 +50,19 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 
 DUOPro does **not** decompile, debug or capture network traffic. The report says which tool to use next and whether it is already installed: [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/), [Wireshark](https://www.wireshark.org/), [Detect It Easy](https://github.com/horsicq/Detect-It-Easy), [ILSpy](https://github.com/icsharpcode/ILSpy), [JADX](https://github.com/skylot/jadx).
 
+## It builds itself
+
+A search robot finds tools, and DUOPro approves new knowledge on its own:
+
+```bash
+python -m duopro --hunt              # new tools on GitHub
+python -m duopro --evolve inbox/     # judge candidates dropped by your robots
+python -m duopro --history
+python -m duopro --undo
+```
+
+A candidate is a JSON file: `{"label", "pattern", "positive": [...], "negative": [...]}`. It is kept only if it hits its positive examples, misses its negative ones and ordinary text, runs fast, does not collide with what was learned before, and recognises something new. Only data is learned: no downloaded code is ever run. The examples come with the candidate, so approval is not proof of truth; every change is logged and can be undone.
+
 ## Use it from an AI assistant
 
 ```bash

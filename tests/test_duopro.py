@@ -3,6 +3,7 @@ import json
 import struct
 import sys
 import tempfile
+from unittest import mock
 import threading
 import unittest
 import urllib.error
@@ -11,7 +12,7 @@ import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from duopro import catalog, cli, formats, mcp, render, server, signatures, web
+from duopro import catalog, cli, formats, hunt, judge, mcp, render, server, signatures, web
 from duopro.core import Report, analyze, entropy, extract_strings
 
 
@@ -183,6 +184,48 @@ class Assistant(unittest.TestCase):
         self.assertEqual(len(replies[1]["result"]["tools"]), 3)
         self.assertIn("ghidra", replies[2]["result"]["content"][0]["text"])
         self.assertTrue(replies[3]["result"]["isError"])
+
+
+class SelfBuilding(unittest.TestCase):
+    GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
+            "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / "home"
+        self.inbox = Path(self.tmp.name) / "inbox"
+        self.inbox.mkdir()
+        patch = mock.patch.object(judge, "KNOWLEDGE", self.home)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(signatures.COMPONENTS.pop, "BIM: Vectorworks", None)
+
+    def test_approves_then_undoes(self):
+        (self.inbox / "a.json").write_text(json.dumps(self.GOOD))
+        self.assertEqual(judge.evolve(self.inbox), [("a.json", "approved")])
+        self.assertEqual(judge.evolve(self.inbox)[0][1], "refused: this label already exists")
+        self.assertEqual(judge.undo(), "BIM: Vectorworks")
+        self.assertEqual(judge.learned(), [])
+        self.assertEqual(len(judge.history()), 2)
+
+    def test_refuses_bad_candidates(self):
+        cases = {"too broad": dict(self.GOOD, pattern=r"\w{4,}", negative=["!!", "??"]),
+                 "misses": dict(self.GOOD, positive=["nothing", "here"]),
+                 "should not": dict(self.GOOD, negative=["plan.vwx", "x"]),
+                 "too slow": dict(self.GOOD, pattern=r"(a+)+$", positive=["a" * 60 + "!", "a"]),
+                 "already recognised": dict(self.GOOD, label="Again", pattern="pdfium", positive=["pdfium", "PDFium"]),
+                 "examples": dict(self.GOOD, positive=[])}
+        for reason, candidate in cases.items():
+            self.assertIn(reason, judge.judge(candidate) or "approved", reason)
+
+    def test_robot_filters_what_it_finds(self):
+        def repo(name, text, stars=500):
+            return {"full_name": name, "description": text, "topics": [], "stargazers_count": stars}
+        found = [repo("a/newdis", "A new disassembler"), repo("b/x", "Game cheat and crack"),
+                 repo("c/y", "Awesome list of tools"), repo("d/z", "disassembler", 5)]
+        self.assertEqual(hunt.hunt(pages=1, fetch=lambda n: found), ["a/newdis"])
+        self.assertEqual(catalog.search("newdis")[0], 1)
 
 
 class Screen(unittest.TestCase):

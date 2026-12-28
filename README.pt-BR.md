@@ -49,6 +49,19 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 
 O DUOPro **não** descompila, não depura e não captura a rede. O relatório indica a ferramenta certa e se ela já está instalada: [Ghidra](https://github.com/NationalSecurityAgency/ghidra), [x64dbg](https://x64dbg.com/), [Wireshark](https://www.wireshark.org/), [Detect It Easy](https://github.com/horsicq/Detect-It-Easy), [ILSpy](https://github.com/icsharpcode/ILSpy), [JADX](https://github.com/skylot/jadx).
 
+## Ele se constrói sozinho
+
+Um robô de busca acha ferramentas, e o DUOPro aprova sozinho o conhecimento novo:
+
+```bash
+python -m duopro --hunt              # ferramentas novas no GitHub
+python -m duopro --evolve entrada/   # julga o que seus robôs deixaram na pasta
+python -m duopro --history
+python -m duopro --undo
+```
+
+Cada novidade é um arquivo JSON: `{"label", "pattern", "positive": [...], "negative": [...]}`. Só fica se acertar os exemplos certos, não pegar os errados nem texto comum, for rápida, não bater com o que já foi aprendido e reconhecer algo novo. Só entram dados: nenhum código baixado é executado. Os exemplos vêm junto com a novidade, então aprovação não é garantia de verdade; tudo fica registrado e pode ser desfeito.
+
 ## Usar por um assistente de IA
 
 ```bash

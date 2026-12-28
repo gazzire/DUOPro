@@ -4,7 +4,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, catalog, deep, render, signatures
+from . import __version__, catalog, deep, hunt, judge, render, signatures
 from .core import analyze
 
 
@@ -19,6 +19,10 @@ def main(argv=None):
     parser.add_argument("--deep", action="store_true", help="also run specialist tools already installed")
     parser.add_argument("--rules", metavar="FILE", help='your own JSON rules: {"label": "regex"}')
     parser.add_argument("--catalog", nargs="?", const="", metavar="WORD", help="search the catalog of open tools")
+    parser.add_argument("--hunt", action="store_true", help="search robot: look for new tools on GitHub")
+    parser.add_argument("--evolve", metavar="FOLDER", help="judge the candidates in a folder and keep what passes")
+    parser.add_argument("--undo", action="store_true", help="remove the last thing learned")
+    parser.add_argument("--history", action="store_true", help="show what was learned and undone")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--version", action="version", version=__version__)
@@ -28,6 +32,22 @@ def main(argv=None):
     if args.ui:
         from .server import serve
         serve(args.port, args.lang)
+        return 0
+    if args.hunt or args.evolve or args.undo or args.history:
+        try:
+            if args.hunt:
+                new = hunt.hunt()
+                print(f"{len(new)} new tools" + "".join(f"\n  https://github.com/{name}" for name in new))
+            if args.evolve:
+                for name, verdict in judge.evolve(args.evolve):
+                    print(f"{name}: {verdict}")
+            if args.undo:
+                print(f"removed: {judge.undo() or 'nothing to undo'}")
+            if args.history:
+                print("\n".join(judge.history()) or "nothing yet")
+        except (OSError, ValueError) as error:
+            print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
+            return 1
         return 0
     if args.catalog is not None:
         print(catalog.to_text(args.catalog))

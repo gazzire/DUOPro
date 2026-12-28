@@ -4,7 +4,13 @@ from pathlib import Path
 
 
 def load():
-    return json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
+    """Shipped catalog, updated with what the search robot found on this computer."""
+    from . import judge
+    data = json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
+    rows = {row[0]: row for row in data["tools"]}
+    rows.update({row[0]: row for row in judge._read("catalog.json", [])})
+    data["tools"] = sorted(rows.values(), key=lambda row: -row[1])
+    return data
 
 
 def search(word="", limit=40):
