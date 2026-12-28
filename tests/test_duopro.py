@@ -294,6 +294,38 @@ class DotNetCode(unittest.TestCase):
         self.assertEqual(sorted(found), ["Starts other programs", "Uses the network"])
 
 
+def tiny_macho():
+    """One ARM64 program that imports _ptrace from one library."""
+    name = b"/usr/lib/libSystem.B.dylib\0".ljust(32, b"\0")
+    dylib = struct.pack("<6I", 0x0C, 24 + len(name), 24, 0, 0, 0) + name
+    build = struct.pack("<6I", 0x32, 24, 2, 15 << 16, 0, 0)
+    start = 32 + len(dylib) + len(build) + 24
+    strings = b"\0_ptrace\0"
+    symtab = struct.pack("<6I", 2, 24, start, 1, start + 16, len(strings))
+    header = struct.pack("<8I", 0xFEEDFACF, 0x0100000C, 0, 2, 3, len(dylib) + len(build) + 24, 0, 0)
+    return header + dylib + build + symtab + struct.pack("<IBBHQ", 1, 1, 0, 1 << 8, 0) + strings
+
+
+class Apple(unittest.TestCase):
+    def test_reads_program_and_package(self):
+        import plistlib
+        from duopro import macho
+        info = macho.thin(tiny_macho())
+        self.assertEqual((info["cpu"], info["platform"], info["imports"]),
+                         ("ARM64", "iOS 15.0 or newer", [("libSystem.B.dylib", "ptrace")]))
+        self.assertIn("Checks for a debugger", macho.abilities([info]))
+        self.assertFalse(macho.is_macho(bytes.fromhex("cafebabe00000034")))  # a Java class
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "a.ipa")
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("Payload/A.app/Info.plist", plistlib.dumps(
+                    {"CFBundleExecutable": "A", "CFBundleIdentifier": "br.teste.a", "NSCameraUsageDescription": "foto"}))
+                z.writestr("Payload/A.app/A", tiny_macho())
+            report = analyze(str(path))
+        self.assertEqual(report.kind, "iPhone app (IPA)")
+        self.assertIn("iPhone permission: Camera", report.values("capabilities"))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}

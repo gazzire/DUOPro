@@ -7,7 +7,7 @@ import struct
 import zipfile
 from pathlib import Path
 
-from . import compiler, formats, java, pe, signatures as sig
+from . import compiler, formats, java, macho, pe, signatures as sig
 from .core import Report, entropy, extract_strings, read_capped, sha256
 
 MEMBER_CAP = 16 * 1024 * 1024
@@ -23,8 +23,13 @@ def analyze_file(path, report=None, deep=True):
         report.add("identity", f"SHA-256: {sha256(path)}")
     if data[:2] == b"MZ":
         _program(report, data, path.name, deep)
+    elif macho.is_macho(data[:8]):
+        _apple(report, path)
     elif data[:4] == b"PK\x03\x04":
-        _package(report, path)
+        if path.suffix.lower() == ".ipa":
+            _apple(report, path)
+        else:
+            _package(report, path)
     elif path.suffix.lower() == ".asar":
         report.kind = "Electron archive (asar)"
         _asar(report, data, path.name)
@@ -36,15 +41,50 @@ def analyze_file(path, report=None, deep=True):
         _dex(report, data, path.name)
     else:
         kinds = {b"%PDF": "PDF document",
-                 b"AC10": "AutoCAD drawing (DWG)",
-                 b"\xcf\xfa\xed\xfe": "macOS program (Mach-O)"}
+                 b"AC10": "AutoCAD drawing (DWG)"}
         report.kind = kinds.get(data[:4], "data or text file")
         if data[:4] == b"AC10":
             report.add("identity", f"DWG version code: {data[:6].decode('latin1')}")
         sig.scan_strings(report, extract_strings(data), path.name)
-        if data[:4] == b"\xcf\xfa\xed\xfe":
-            report.cannot("Mach-O: imports and sections are not parsed yet (strings only)")
     return report
+
+
+def _apple(report, path):
+    """Mach-O programs and IPA packages."""
+    try:
+        found, plist = macho.load(path)
+    except (ValueError, zipfile.BadZipFile) as error:
+        report.kind = "Apple program (Mach-O)"
+        report.cannot(f"{path.name}: {error}")
+        return
+    first = found[0]
+    report.kind = "iPhone app (IPA)" if plist is not None else f"Apple {first['kind']} (Mach-O)"
+    if plist is not None:
+        for key, label in (("CFBundleIdentifier", "Package"), ("CFBundleShortVersionString", "Version")):
+            if plist.get(key):
+                report.add("identity", f"{label}: {plist[key]}")
+        for key in plist:
+            if key.startswith("NS") and key.endswith("UsageDescription"):
+                report.add("capabilities", "iPhone permission: " + key[2:-len("UsageDescription")])
+    report.add("identity", "Runs on: " + ", ".join(sorted({i["cpu"] for i in found})))
+    if first["platform"]:
+        report.add("identity", f"Made for {first['platform']}")
+    report.add("identity", "Carries a code signature (not validated)" if first["signed"] else "Not code signed")
+    if any(i["encrypted"] for i in found):
+        report.add("warnings", "The program is encrypted by the app store: only its outer structure can be read")
+    for library in first["libraries"]:
+        report.add("parts", library.rsplit("/", 1)[-1])
+    for label in macho.abilities(found):
+        report.add("capabilities", label, sure=False)
+    for name in first["objc_classes"][:60]:
+        report.add("names", name)
+    symbols = [s for _, s in first["imports"]] + first["exports"]
+    report.keep(f"{path.name} symbol", symbols)
+    report.keep(f"{path.name} class", first["objc_classes"])
+    report.keep(f"{path.name} method", first["objc_methods"])
+    sig.scan_strings(report, symbols + first["objc_classes"] + first["libraries"], path.name)
+    report.cannot("Internal logic was not decompiled")
+    report.cannot("The program was never run: behaviour at run time is unknown")
 
 
 def _program(report, data, name, deep):
