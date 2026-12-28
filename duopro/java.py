@@ -53,7 +53,10 @@ def classfile(data):
             at += 2
         elif tag == 15:
             at += 3
-        elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
+        elif tag in (10, 11, 12):  # method, interface method, name-and-type: two references
+            pool[index] = (tag, *struct.unpack_from(">HH", data, at))
+            at += 4
+        elif tag in (3, 4, 9, 17, 18):
             at += 4
         elif tag in (5, 6):  # long and double take two slots
             at += 8
@@ -84,15 +87,56 @@ def classfile(data):
     _, at = members(at)  # fields
     methods, _ = members(at)
     texts = [str(pool.get(v[1], "")) for v in pool.values() if isinstance(v, tuple) and v[0] == 8]
-    return {"name": class_name(this), "parent": class_name(parent),
+    calls = set()
+    for entry in pool.values():
+        if isinstance(entry, tuple) and entry[0] in (10, 11):
+            pair = pool.get(entry[2])
+            if pair:
+                calls.add(f"{class_name(entry[1])}.{pool.get(pair[1], '?')}")
+    return {"name": class_name(this), "parent": class_name(parent), "calls": sorted(calls),
             "methods": [signature(n, d) for n, d in methods], "texts": texts}
+
+
+# size of each Dalvik instruction in 16-bit units (opcodes not listed take 1)
+SIZE = [1] * 256
+for units, ranges in ((2, "02 05 08 13 15 16 19 1a 1c 1f 20 22 23 29 2d-3d 44-6d 90-af d0-e2 fe ff"),
+                      (3, "03 06 09 14 17 1b 24-26 2a-2c 6e-72 74-78 fc fd"), (4, "fa fb"), (5, "18")):
+    for part in ranges.split():
+        low, _, high = part.partition("-")
+        for opcode in range(int(low, 16), int(high or low, 16) + 1):
+            SIZE[opcode] = units
+
+
+def walk(data, start, units):
+    """Yield (opcode, operand) for invoke and const-string in one method. Raises if the walk overruns."""
+    i = 0
+    while i < units:
+        word = struct.unpack_from("<H", data, start + 2 * i)[0]
+        opcode = word & 0xFF
+        if word in (0x0100, 0x0200, 0x0300):  # switch and array tables stored inside the code
+            size = struct.unpack_from("<H", data, start + 2 * i + 2)[0]
+            if word == 0x0300:
+                count = struct.unpack_from("<I", data, start + 2 * i + 4)[0]
+                i += (count * size + 1) // 2 + 4
+            else:
+                i += size * (2 if word == 0x0100 else 4) + (4 if word == 0x0100 else 2)
+            continue
+        if i + SIZE[opcode] > units:
+            raise ValueError("instruction cut short")
+        if opcode in (0x1A, 0x1B):
+            yield "text", struct.unpack_from("<I" if opcode == 0x1B else "<H", data, start + 2 * i + 2)[0]
+        elif 0x6E <= opcode <= 0x72 or 0x74 <= opcode <= 0x78:
+            yield "call", struct.unpack_from("<H", data, start + 2 * i + 2)[0]
+        i += SIZE[opcode]
+    if i != units:
+        raise ValueError("instructions overrun the method")
 
 
 def dex_classes(data, limit=60000):
     """Every class defined in a DEX file, with the methods it declares."""
     if data[:4] != b"dex\n":
         raise ValueError("not DEX")
-    (_, string_ids, _, type_ids, _, proto_ids, _, _, method_count, method_ids,
+    (string_count, string_ids, _, type_ids, _, proto_ids, _, _, method_count, method_ids,
      class_count, class_defs) = struct.unpack_from("<12I", data, 56)
 
     def u32(at):
@@ -114,10 +158,14 @@ def dex_classes(data, limit=60000):
                              for k in range(min(u32(parameters), 255)))
         return signature(string(name), f"({inside}){descriptor(result)}")
 
+    def target(i):
+        owner, _, name = struct.unpack_from("<HHI", data, method_ids + 8 * i)
+        return f"{type_name(descriptor(owner))}.{string(name)}"
+
     classes = []
     for c in range(min(class_count, limit)):
         this, _, parent, _, _, _, class_data, _ = struct.unpack_from("<8I", data, class_defs + 32 * c)
-        methods = []
+        methods, calls, texts = [], set(), {}
         if class_data:
             sizes, at = [], class_data
             for _ in range(4):
@@ -130,13 +178,19 @@ def dex_classes(data, limit=60000):
                 for _ in range(min(count, 65536)):
                     step, at = _uleb(data, at)
                     _, at = _uleb(data, at)
-                    _, at = _uleb(data, at)
+                    code, at = _uleb(data, at)
                     index += step
                     if index < method_count:
                         methods.append(method(index))
+                    if code:
+                        for kind, value in walk(data, code + 16, u32(code + 12)):
+                            if kind == "call" and value < method_count:
+                                calls.add(target(value))
+                            elif kind == "text" and value < string_count:
+                                texts[string(value)] = None
         classes.append({"name": type_name(descriptor(this)),
                         "parent": type_name(descriptor(parent)) if parent != 0xFFFFFFFF else "",
-                        "methods": methods, "texts": []})
+                        "methods": methods, "texts": list(texts), "calls": sorted(calls)})
     return classes
 
 
