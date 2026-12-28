@@ -350,6 +350,16 @@ class OwnCode(unittest.TestCase):
         self.assertEqual(([c for c, _ in found["own"]], [c for c, _ in found["library"]]), (["com.google.meu.Tela"], ["okhttp3.Call"]))
 
 
+class CloneSheet(unittest.TestCase):
+    def test_sheet_only_grows(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, functions=["abrir arquivo"])
+            sheet, new = clone.create(folder, functions=["Abrir  Arquivo", "salvar"])
+            self.assertEqual((new, [i["text"] for i in sheet["items"]]), (1, ["abrir arquivo", "salvar"]))
+            self.assertIn("2. salvar", Path(folder, "FICHA.md").read_text(encoding="utf-8"))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
