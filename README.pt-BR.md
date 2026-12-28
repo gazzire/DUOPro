@@ -10,7 +10,7 @@ Cada informação vem marcada como **visto** (lido no arquivo) ou **deduzido** (
 
 ## Como usar
 
-Precisa só do Python 3.9 ou mais novo.
+Precisa só do Python 3.10 ou mais novo.
 
 ```bash
 git clone https://github.com/gazzire/duopro

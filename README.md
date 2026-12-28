@@ -11,7 +11,7 @@ Every finding is marked **seen** (read from the file) or **inferred** (deduced f
 
 ## Use
 
-Python 3.9+, no dependencies.
+Python 3.10+, no dependencies.
 
 ```bash
 git clone https://github.com/gazzire/duopro
