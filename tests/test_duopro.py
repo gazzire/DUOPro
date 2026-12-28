@@ -264,6 +264,24 @@ class JavaCode(unittest.TestCase):
         self.assertIn("class a.Hello", java.to_text([found], "greet"))
 
 
+class Abilities(unittest.TestCase):
+    def test_own_code_is_kept_apart_from_libraries(self):
+        from duopro import abilities
+        found = abilities.from_classes([
+            {"name": "br.app.Main", "calls": ["java.net.URL.openConnection", "java.lang.String.length"]},
+            {"name": "androidx.core.Helper", "calls": ["android.bluetooth.BluetoothAdapter.enable"]}])
+        self.assertEqual(found["Uses the network"]["own"], [("br.app.Main", "java.net.URL.openConnection")])
+        self.assertEqual(found["Uses Bluetooth"]["own"], [])
+        self.assertIn("only in bundled libraries", abilities.to_text(found))
+
+    def test_dalvik_walk_finds_calls_and_refuses_overrun(self):
+        from duopro import java
+        code = struct.pack("<8H", 0x001A, 5, 0x0071, 7, 0, 0x000E, 0x0000, 0x0000)  # const-string, invoke-static, return, nop, nop
+        self.assertEqual(list(java.walk(code, 0, 8)), [("text", 5), ("call", 7)])
+        with self.assertRaises(ValueError):
+            list(java.walk(struct.pack("<H", 0x0071), 0, 1))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}

@@ -1,0 +1,68 @@
+"""What a program is able to do, and where in it that shows.
+
+Evidence is a call to a known system function. A call proves the code is there,
+not that it ever runs.
+"""
+import re
+
+from . import signatures
+
+# rules over "owner.method" for Java and Android
+JAVA = {
+    "Uses the network": r"^(java\.net\.(Socket|ServerSocket|URL|URI|HttpURLConnection|DatagramSocket)\.(<init>|openConnection|openStream|connect)|javax\.net\.ssl\.|okhttp3\.(OkHttpClient|Request\$Builder)\.|retrofit2\.|android\.webkit\.WebView\.loadUrl|org\.apache\.http\.)",
+    "Reads and writes files": r"^(java\.io\.(File|FileInputStream|FileOutputStream|FileReader|FileWriter|RandomAccessFile)\.<init>|java\.nio\.file\.Files\.|android\.content\.Context\.(openFileInput|openFileOutput))",
+    "Stores data in a database": r"^(android\.database\.sqlite\.|androidx\.room\.Room\.|java\.sql\.DriverManager\.)",
+    "Saves settings on the device": r"^android\.content\.SharedPreferences",
+    "Handles passwords or keys": r"^(android\.security\.keystore\.|java\.security\.KeyStore\.|android\.accounts\.AccountManager\.|android\.hardware\.biometrics\.|androidx\.biometric\.)",
+    "Uses cryptography": r"^(javax\.crypto\.|java\.security\.(MessageDigest|Signature|KeyPairGenerator)\.)",
+    "Uses the camera": r"^(android\.hardware\.Camera\.open|android\.hardware\.camera2\.CameraManager\.openCamera|androidx\.camera\.)",
+    "Records audio": r"^(android\.media\.(AudioRecord\.<init>|MediaRecorder\.setAudioSource))",
+    "Plays audio or video": r"^(android\.media\.(MediaPlayer|AudioTrack|ExoPlayer)\.|androidx\.media3\.|com\.google\.android\.exoplayer2\.)",
+    "Reads the location": r"^(android\.location\.LocationManager\.(getLastKnownLocation|requestLocationUpdates)|com\.google\.android\.gms\.location\.)",
+    "Uses Bluetooth": r"^android\.bluetooth\.",
+    "Sends text messages": r"^android\.telephony\.SmsManager\.send",
+    "Reads phone identity": r"^android\.telephony\.TelephonyManager\.get(DeviceId|Imei|SubscriberId|Line1Number)",
+    "Reads contacts": r"^android\.provider\.ContactsContract",
+    "Shows notifications": r"^(android\.app\.NotificationManager\.notify|androidx\.core\.app\.NotificationManagerCompat\.notify)",
+    "Uses the clipboard": r"^android\.content\.ClipboardManager\.",
+    "Starts other programs": r"^(java\.lang\.Runtime\.exec|java\.lang\.ProcessBuilder\.)",
+    "Loads more code while running": r"^(dalvik\.system\.(DexClassLoader|InMemoryDexClassLoader|PathClassLoader)\.<init>|java\.lang\.System\.load)",
+}
+LIBRARY = ("android.", "androidx.", "java.", "javax.", "kotlin.", "kotlinx.", "com.google.", "okhttp3.", "okio.", "retrofit2.", "org.apache.", "org.intellij.", "org.jetbrains.")
+
+
+def from_classes(classes):
+    """{ability: {"own": [(class, call)], "library": [...]}} - the app's own code is kept apart."""
+    rules = {label: re.compile(pattern) for label, pattern in JAVA.items()}
+    found, memo = {}, {}
+    for c in classes:
+        side = "library" if c["name"].startswith(LIBRARY) else "own"
+        for call in c.get("calls", ()):
+            if call not in memo:
+                memo[call] = [label for label, rule in rules.items() if rule.search(call)]
+            for label in memo[call]:
+                found.setdefault(label, {"own": [], "library": []})[side].append((c["name"], call))
+    return found
+
+
+def from_imports(imports):
+    """The same for a Windows program: {ability: {"own": [(dll, function)]}}."""
+    found = {}
+    for dll, functions in imports.items():
+        for function in functions:
+            for label, pattern in signatures.CAPABILITIES.items():
+                if re.search(pattern, function):
+                    found.setdefault(label, {"own": [], "library": []})["own"].append((dll, function))
+    return found
+
+
+def to_text(found, limit=6):
+    if not found:
+        return "no ability recognised (this does not show the program has none)"
+    lines = []
+    for label in sorted(found, key=lambda k: (not found[k]["own"], k)):
+        own, library = found[label]["own"], found[label]["library"]
+        places = own or library
+        lines.append(f"{label}  [{'own code' if own else 'only in bundled libraries'}: {len(places)} places]")
+        lines += [f"    {where} -> {call}" for where, call in sorted(places)[:limit]]
+    return "\n".join(lines)

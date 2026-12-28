@@ -1,10 +1,11 @@
 import argparse
 import json
+import struct
 import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, alexandria, catalog, deep, ghidra, java, hunt, judge, render, roadmap, signatures
+from . import __version__, abilities, alexandria, catalog, deep, ghidra, java, hunt, judge, pe, render, roadmap, signatures
 from .core import analyze
 
 
@@ -27,6 +28,7 @@ def main(argv=None):
     parser.add_argument("--history", action="store_true", help="show what was learned and undone")
     parser.add_argument("--decompile", nargs="?", const="", metavar="WORD", help="show code with Ghidra (functions named like WORD or using that text)")
     parser.add_argument("--classes", nargs="?", const="", metavar="WORD", help="list classes and methods of a Java or Android file")
+    parser.add_argument("--can", action="store_true", help="what the program is able to do, and where")
     parser.add_argument("--map", action="store_true", help="functions of the catalog and what DUOPro already does (Portuguese)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -77,6 +79,19 @@ def main(argv=None):
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
+    if args.can:
+        try:
+            with open(args.target, "rb") as handle:
+                windows = handle.read(2) == b"MZ"
+            if windows:
+                found = abilities.from_imports(pe.PE(Path(args.target).read_bytes()).imports())
+            else:
+                found = abilities.from_classes(java.read(args.target)[0])
+        except (OSError, ValueError, struct.error, IndexError, zipfile.BadZipFile) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        print(abilities.to_text(found))
+        return 0
     if args.classes is not None:
         try:
             classes, problems = java.read(args.target)
