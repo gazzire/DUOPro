@@ -1,0 +1,48 @@
+import argparse
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+from . import __version__, render
+from .core import analyze
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="duopro", description="Inspect a program, app package, folder or website.")
+    parser.add_argument("target", nargs="?", help="file, folder or http(s) address")
+    parser.add_argument("--find", metavar="WORD", help="show where a word or function appears")
+    parser.add_argument("--compare", metavar="OTHER", help="compare with a second target")
+    parser.add_argument("--html", metavar="FILE", help="save an HTML report")
+    parser.add_argument("--json", action="store_true", help="machine-readable output")
+    parser.add_argument("--lang", choices=("en", "pt"), default="en")
+    parser.add_argument("--ui", action="store_true", help="open the local web screen")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--version", action="version", version=__version__)
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.ui:
+        from .server import serve
+        serve(args.port, args.lang)
+        return 0
+    if not args.target:
+        parser.error("give a target, or use --ui")
+    try:
+        report = analyze(args.target, args.find)
+        other = analyze(args.compare) if args.compare else None
+        if args.html:
+            Path(args.html).write_text(render.to_html(report, args.lang, args.find), encoding="utf-8")
+    except (OSError, ValueError, zipfile.BadZipFile) as error:
+        print(f"duopro: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+    if other:
+        print(render.compare(report, other, args.lang))
+    elif args.json:
+        data = report.to_dict()
+        if args.find:
+            data["matches"] = report.find(args.find)
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    else:
+        print(render.to_text(report, args.lang, args.find))
+    return 0

@@ -1,0 +1,156 @@
+"""Analysis of local files and installed-program folders."""
+import io
+import os
+import re
+import struct
+import zipfile
+from pathlib import Path
+
+from . import pe, signatures as sig
+from .core import Report, entropy, extract_strings, read_capped, sha256
+
+MEMBER_CAP = 16 * 1024 * 1024
+TOTAL_CAP = 200 * 1024 * 1024
+
+
+def analyze_file(path, report=None, deep=True):
+    path = Path(path)
+    report = report or Report(str(path))
+    data = read_capped(path, report)
+    if deep:
+        report.add("identity", f"Size: {path.stat().st_size:,} bytes")
+        report.add("identity", f"SHA-256: {sha256(path)}")
+    if data[:2] == b"MZ":
+        _program(report, data, path.name, deep)
+    elif data[:4] == b"PK\x03\x04":
+        _package(report, path)
+    else:
+        kinds = {b"\x7fELF": "Linux/Android program (ELF)", b"%PDF": "PDF document",
+                 b"AC10": "AutoCAD drawing (DWG)", b"dex\n": "Android code (DEX)",
+                 b"\xcf\xfa\xed\xfe": "macOS program (Mach-O)"}
+        report.kind = kinds.get(data[:4], "data or text file")
+        if data[:4] == b"AC10":
+            report.add("identity", f"DWG version code: {data[:6].decode('latin1')}")
+        sig.scan_strings(report, extract_strings(data), path.name)
+        if data[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe"):
+            report.cannot("ELF/Mach-O: imports and sections are not parsed yet (strings only)")
+    return report
+
+
+def _program(report, data, name, deep):
+    try:
+        image = pe.PE(data)
+        imports = image.imports()
+        exports = image.exports()
+    except (ValueError, struct.error, IndexError) as error:
+        report.kind = report.kind if report.kind != "unknown" else "damaged or unusual program"
+        report.cannot(f"{name}: program structure could not be read ({error})")
+        sig.scan_strings(report, extract_strings(data), name)
+        return
+    if deep:
+        report.kind = "Windows library (DLL)" if image.is_dll else "Windows program (EXE)"
+        report.add("identity", image.machine)
+        report.add("identity", "Has a window interface" if image.gui else "Runs in a console / no window")
+        report.add("identity", "Carries a digital signature (not validated)" if image.signed else "Not digitally signed")
+        if image.dotnet:
+            report.add("identity", "Written for .NET: ILSpy or dnSpy can recover most of the source code")
+        for s in image.sections:
+            report.add("structure", f"Section {s['name']}: {s['rsize']:,} bytes, entropy {s['entropy']:.2f}")
+        if any(s["entropy"] > 7.2 and s["name"] in (".text", "CODE", "UPX1") for s in image.sections):
+            report.add("warnings", "Code looks compressed or encrypted: static reading will be partial", sure=False)
+            report.cannot("Packed code was not unpacked")
+        for label, marker in sig.MARKERS:
+            if re.search(marker, data):
+                report.add("identity", label, sure=False)
+        for pattern, label in sig.EMBEDDED:
+            hits = sum(1 for _ in re.finditer(pattern, data[1024:]))
+            if hits:
+                report.add("structure", f"Embedded {label}: {hits}x", sure=False)
+        report.cannot("Internal logic was not decompiled (use Ghidra or ILSpy for that)")
+        report.cannot("The program was never run: behaviour at run time is unknown")
+    for dll, functions in imports.items():
+        if deep:
+            report.add("parts", f"{dll} ({len(functions)} functions)")
+        report.keep(f"{name} imports {dll}", functions)
+        for function in functions:
+            for capability, pattern in sig.CAPABILITIES.items():
+                if re.search(pattern, function):
+                    report.add("capabilities", capability, sure=False)
+    if exports:
+        if deep:
+            report.add("structure", f"Offers {len(exports)} functions to other programs")
+        report.keep(f"{name} exports", exports)
+    sig.scan_strings(report, extract_strings(data) + list(imports), name)
+
+
+def _package(report, path):
+    """APK, JAR, Office, plain ZIP... (the job Apktool/JADX start with)."""
+    with zipfile.ZipFile(path) as archive:
+        entries = [e for e in archive.infolist() if not e.is_dir()]
+        names = [e.filename for e in entries]
+        apk = "AndroidManifest.xml" in names
+        report.kind = "Android app (APK)" if apk else "Java archive (JAR)" if path.suffix.lower() == ".jar" else "ZIP package"
+        report.add("identity", f"{len(entries)} files inside")
+        sig.scan_strings(report, names, "file list")
+        spent = 0
+        wanted = re.compile(r"(AndroidManifest\.xml|\.(dex|so|json|js|xml|properties|txt|dll|exe))$", re.I)
+        for entry in entries:
+            if not wanted.search(entry.filename):
+                continue
+            if entry.flag_bits & 1:
+                report.cannot("Password-protected entries were not opened")
+                continue
+            if entry.file_size > MEMBER_CAP or spent + entry.file_size > TOTAL_CAP:
+                report.cannot("Some large entries inside the package were skipped")
+                continue
+            data = archive.read(entry)
+            spent += len(data)
+            if entry.filename == "AndroidManifest.xml":
+                for item in sorted(set(extract_strings(data, 4))):
+                    if item.startswith("android.permission."):
+                        report.add("capabilities", "Android permission: " + item.split(".")[-1])
+            sig.scan_strings(report, extract_strings(data, 6), entry.filename)
+        for abi in sorted({n.split("/")[1] for n in names if n.startswith("lib/") and n.count("/") > 1}):
+            report.add("identity", f"Native code for {abi}")
+        if apk:
+            report.cannot("DEX code was not decompiled back to Java (use JADX for that)")
+
+
+def analyze_folder(path, limit=400):
+    path = Path(path)
+    report = Report(str(path), "program folder")
+    binaries = []
+    total = 0
+    for root, _, files in os.walk(path):
+        for name in files:
+            total += 1
+            full = Path(root) / name
+            if full.suffix.lower() in (".exe", ".dll", ".asar", ".jar", ".js", ".json", ".apk"):
+                binaries.append(full)
+    report.add("identity", f"{total} files in the folder")
+    sig.scan_strings(report, [f.name for f in binaries], "file names")
+    binaries.sort(key=lambda f: (f.suffix.lower() != ".exe", str(f).lower()))
+    if len(binaries) > limit:
+        report.cannot(f"Only {limit} of {len(binaries)} program files were opened")
+    spent = 0
+    for item in binaries[:limit]:
+        try:
+            size = item.stat().st_size
+            if spent + min(size, MEMBER_CAP) > TOTAL_CAP * 3:
+                report.cannot("Folder is very large: reading stopped early")
+                break
+            with item.open("rb") as handle:
+                data = handle.read(MEMBER_CAP)
+            spent += len(data)
+            relative = str(item.relative_to(path))
+            if size > len(data):
+                report.cannot(f"{relative}: only the first 16 MB were read")
+            if data[:2] == b"MZ":
+                report.add("parts", relative)
+                _program(report, data, relative, deep=False)
+            else:
+                sig.scan_strings(report, extract_strings(data), relative)
+        except OSError as error:
+            report.cannot(f"{item.name}: could not be opened ({error.strerror})")
+    report.cannot("The program was never run: behaviour at run time is unknown")
+    return report
