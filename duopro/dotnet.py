@@ -154,6 +154,26 @@ class Metadata:
         return f"{space}.{name}" if space else name
 
 
+def own_roots(data):
+    """Namespaces that belong to the program itself: its assembly name and where its entry point lives."""
+    meta = Metadata(data)
+    roots = set()
+    if meta.rows[32]:
+        roots.add(meta.string(meta.row(32, 1)[7]) + ".")
+    cli = meta.image.offset(meta.image.dirs[14][0])
+    flags, token = struct.unpack_from("<II", data, cli + 16)
+    if not flags & 0x10 and token >> 24 == 6:
+        method = token & 0xFFFFFF
+        for index in range(meta.rows[2], 0, -1):
+            row = meta.row(2, index)
+            if row[5] <= method:
+                namespace = meta.string(row[2])
+                if namespace:
+                    roots.add(".".join(namespace.split(".")[:2]) + ".")
+                break
+    return tuple(r for r in roots if len(r) > 1)
+
+
 def types(data, limit=60000, resolved=None):
     """[{name, parent, methods, calls, texts}] like the Java reader, plus the problems found."""
     meta = Metadata(data)

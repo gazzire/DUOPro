@@ -7,7 +7,7 @@ import re
 import struct
 import zipfile
 
-from . import dotnet, java, macho, pe, signatures
+from . import dotnet, formats, java, macho, pe, signatures
 
 # rules over "owner.method" for Java and Android
 JAVA = {
@@ -30,7 +30,9 @@ JAVA = {
     "Starts other programs": r"^(java\.lang\.Runtime\.exec|java\.lang\.ProcessBuilder\.)",
     "Loads more code while running": r"^(dalvik\.system\.(DexClassLoader|InMemoryDexClassLoader|PathClassLoader)\.<init>|java\.lang\.System\.load)",
 }
-LIBRARY = ("android.", "androidx.", "java.", "javax.", "kotlin.", "kotlinx.", "com.google.", "okhttp3.", "okio.", "retrofit2.", "org.apache.", "org.intellij.", "org.jetbrains.")
+LIBRARY = ("android.", "androidx.", "java.", "javax.", "kotlin.", "kotlinx.", "com.google.", "okhttp3.", "okio.", "retrofit2.", "org.apache.", "org.intellij.", "org.jetbrains.",
+           "android.support.", "com.squareup.", "com.bumptech.", "com.facebook.", "com.airbnb.", "com.fasterxml.", "dagger.",
+           "io.reactivex.", "io.ktor.", "io.netty.", "org.greenrobot.", "org.slf4j.", "org.bouncycastle.", "coil.")
 
 
 # rules over "Namespace.Type.method" for .NET
@@ -51,12 +53,12 @@ DOTNET = {
 DOTNET_LIBRARY = ("System.", "Microsoft.", "Newtonsoft.", "Windows.", "Mono.", "NLog.", "log4net.", "Serilog.")
 
 
-def from_classes(classes, table=JAVA, libraries=LIBRARY):
+def from_classes(classes, table=JAVA, libraries=LIBRARY, own=()):
     """{ability: {"own": [(class, call)], "library": [...]}} - the app's own code is kept apart."""
     rules = {label: re.compile(pattern) for label, pattern in table.items()}
     found, memo = {}, {}
     for c in classes:
-        side = "library" if c["name"].startswith(libraries) else "own"
+        side = "own" if c["name"].startswith(own) or not c["name"].startswith(libraries) else "library"
         for call in c.get("calls", ()):
             if call not in memo:
                 memo[call] = [label for label, rule in rules.items() if rule.search(call)]
@@ -96,6 +98,25 @@ def classes_of(path):
         raise ValueError(str(error) or type(error).__name__)
 
 
+def own_packages(path):
+    """Where a Java or Android program says its own code starts: the app package or the main class."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = set(archive.namelist())
+            if "AndroidManifest.xml" in names:
+                for tag, attributes in formats.android_manifest(formats.read_entry(archive, "AndroidManifest.xml")):
+                    if tag == "manifest" and "." in attributes.get("package", ""):
+                        return (attributes["package"] + ".",)
+            elif "META-INF/MANIFEST.MF" in names:
+                text = formats.read_entry(archive, "META-INF/MANIFEST.MF").decode("utf-8", "replace")
+                main = re.search(r"^Main-Class: *(\S+)", text, re.M)
+                if main and "." in main.group(1):
+                    return (main.group(1).rsplit(".", 1)[0] + ".",)
+    except (OSError, zipfile.BadZipFile) + formats.PARSE_ERRORS:
+        pass
+    return ()
+
+
 def of(path):
     """What any supported program is able to do."""
     try:
@@ -106,8 +127,8 @@ def of(path):
             image = pe.PE(_bytes(path))
             if not image.dotnet:
                 return from_imports(image.imports())
-            return from_classes(classes_of(path)[0], DOTNET, DOTNET_LIBRARY)
-        return from_classes(classes_of(path)[0])
+            return from_classes(classes_of(path)[0], DOTNET, DOTNET_LIBRARY, dotnet.own_roots(_bytes(path)))
+        return from_classes(classes_of(path)[0], own=own_packages(path))
     except (struct.error, IndexError, KeyError, zipfile.BadZipFile) as error:
         raise ValueError(str(error) or type(error).__name__)
 
