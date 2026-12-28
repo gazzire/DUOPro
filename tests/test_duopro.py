@@ -351,6 +351,12 @@ class OwnCode(unittest.TestCase):
 
 
 class CloneSheet(unittest.TestCase):
+    def test_wishes_have_their_own_group(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, wishes=["tela escura"])
+            self.assertIn("## Do meu jeito", clone.to_text(sheet))
+
     def test_sheet_only_grows(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
