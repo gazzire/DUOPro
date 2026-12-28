@@ -48,6 +48,7 @@ RULES = [
     (r"^Stores data in a database$", "Guarda dados em banco de dados"),
     (r"^Uses Bluetooth$", "Usa Bluetooth"),
     (r"^Uses the camera$", "Usa a câmera"),
+    (r"^A damaged entry inside the package was skipped: (.*)", r"Um arquivo estragado dentro do pacote foi pulado: \1"),
     (r"^Apple (program|library|plug-in|other) \(Mach-O\)$", r"Programa da Apple (Mach-O)"), (r"^iPhone app \(IPA\)$", "Aplicativo de iPhone (IPA)"),
     (r"^Reads and writes files$", "Lê e grava arquivos"), (r"^Uses the network$", "Usa a internet ou a rede"),
     (r"^Reads or writes the Windows registry$", "Lê ou grava o registro do Windows"),

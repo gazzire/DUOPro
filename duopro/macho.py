@@ -4,6 +4,8 @@ import re
 import struct
 import zipfile
 
+from .formats import read_entry
+
 CPUS = {7: "x86 (32-bit Intel)", 0x01000007: "x86-64 (Intel)", 12: "ARM (32-bit)", 0x0100000C: "ARM64"}
 PLATFORMS = {1: "macOS", 2: "iOS", 3: "tvOS", 4: "watchOS", 6: "Mac Catalyst", 7: "iOS simulator"}
 VERSION_COMMANDS = {0x24: "macOS", 0x25: "iOS", 0x2F: "tvOS", 0x30: "watchOS"}
@@ -128,13 +130,13 @@ def ipa(path):
         if archive.getinfo(plist).file_size > 4 << 20:
             raise ValueError("Info.plist is too large")
         try:
-            info = plistlib.loads(archive.read(plist))
+            info = plistlib.loads(read_entry(archive, plist))
             main = plist.rsplit("/", 1)[0] + "/" + str(info["CFBundleExecutable"])
             if archive.getinfo(main).file_size > CAP:
                 raise ValueError("program is too large")
         except (KeyError, TypeError, plistlib.InvalidFileException) as error:
             raise ValueError(f"package could not be read ({type(error).__name__})")
-        return info, archive.read(main)
+        return info, read_entry(archive, main)
 
 
 def load(path):

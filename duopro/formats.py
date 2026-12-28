@@ -2,7 +2,17 @@
 import json
 import re
 import struct
+import zipfile
+import lzma
 import zlib
+
+
+def read_entry(archive, entry):
+    """Bytes of one file inside a zip. Damaged entries raise ValueError."""
+    try:
+        return archive.read(entry)
+    except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, OSError, EOFError, NotImplementedError, RuntimeError) as error:
+        raise ValueError(f"damaged entry ({type(error).__name__})")
 
 
 def _cstr(data, off, limit=512):

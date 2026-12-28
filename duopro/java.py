@@ -5,7 +5,7 @@ Own readers, written from the published class file and Dalvik executable formats
 import struct
 import zipfile
 
-from .formats import _cstr, _uleb
+from .formats import _cstr, _uleb, read_entry
 
 BASE = {"B": "byte", "C": "char", "D": "double", "F": "float", "I": "int", "J": "long", "S": "short", "Z": "boolean", "V": "void"}
 FILE_CAP, TOTAL_CAP = 16 * 1024 * 1024, 200 * 1024 * 1024
@@ -210,7 +210,7 @@ def read(path):
                     continue
                 spent += entry.file_size
                 try:
-                    data = archive.read(entry)
+                    data = read_entry(archive, entry)
                     classes += dex_classes(data) if data[:4] == b"dex\n" else [classfile(data)]
                 except (ValueError, struct.error, IndexError, KeyError, zipfile.BadZipFile):
                     problems += 1

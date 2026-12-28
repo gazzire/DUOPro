@@ -165,7 +165,11 @@ def _package(report, path):
             if entry.file_size > MEMBER_CAP or spent + entry.file_size > TOTAL_CAP:
                 report.cannot("Some large entries inside the package were skipped")
                 continue
-            data = archive.read(entry)
+            try:
+                data = formats.read_entry(archive, entry)
+            except ValueError as error:
+                report.cannot(f"A damaged entry inside the package was skipped: {entry.filename[:80]}")
+                continue
             spent += len(data)
             if entry.filename == "AndroidManifest.xml":
                 _manifest(report, data)
