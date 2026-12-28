@@ -60,6 +60,8 @@ python -m duopro --history
 python -m duopro --undo
 ```
 
+`python -m duopro --sync` traz a categoria Engenharia Reversa da [biblioteca Alexandria](https://github.com/gazzire/Alexandria-Biblioteca), com a cor de risco; o que estiver vermelho fica de fora.
+
 Cada novidade é um arquivo JSON: `{"label", "pattern", "positive": [...], "negative": [...]}`. Só fica se acertar os exemplos certos, não pegar os errados nem texto comum, for rápida, não bater com o que já foi aprendido e reconhecer algo novo. Só entram dados: nenhum código baixado é executado. Os exemplos vêm junto com a novidade, então aprovação não é garantia de verdade; tudo fica registrado e pode ser desfeito.
 
 ## Usar por um assistente de IA

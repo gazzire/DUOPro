@@ -9,6 +9,13 @@ def load():
     data = json.loads(Path(__file__).with_name("catalog.json").read_text(encoding="utf-8"))
     rows = {row[0]: row for row in data["tools"]}
     rows.update({row[0]: row for row in judge._read("catalog.json", [])})
+    # what Alexandria knows: its risk status is shown, and anything it marks red is dropped
+    for name, item in judge._read("alexandria.json", {}).items():
+        if "VERMELHO" in item["status"].upper():
+            rows.pop(name, None)
+            continue
+        row = rows.get(name, [name, 0, item["licence"], "Alexandria", ""])
+        rows[name] = [row[0], row[1], row[2], f"{row[3]} | Alexandria: {item['status']}", row[4]]
     data["tools"] = sorted(rows.values(), key=lambda row: -row[1])
     return data
 

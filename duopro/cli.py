@@ -4,7 +4,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, catalog, deep, hunt, judge, render, signatures
+from . import __version__, alexandria, catalog, deep, hunt, judge, render, signatures
 from .core import analyze
 
 
@@ -21,6 +21,8 @@ def main(argv=None):
     parser.add_argument("--catalog", nargs="?", const="", metavar="WORD", help="search the catalog of open tools")
     parser.add_argument("--hunt", action="store_true", help="search robot: look for new tools on GitHub")
     parser.add_argument("--evolve", metavar="FOLDER", help="judge the candidates in a folder and keep what passes")
+    parser.add_argument("--sync", nargs="?", const=alexandria.SOURCE, metavar="INDEX",
+                        help="bring the reverse engineering category of the Alexandria library")
     parser.add_argument("--undo", action="store_true", help="remove the last thing learned")
     parser.add_argument("--history", action="store_true", help="show what was learned and undone")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
@@ -33,11 +35,14 @@ def main(argv=None):
         from .server import serve
         serve(args.port, args.lang)
         return 0
-    if args.hunt or args.evolve or args.undo or args.history:
+    if args.hunt or args.evolve or args.undo or args.history or args.sync:
         try:
             if args.hunt:
                 new = hunt.hunt()
                 print(f"{len(new)} new tools" + "".join(f"\n  https://github.com/{name}" for name in new))
+            if args.sync:
+                kept, red = alexandria.sync(args.sync)
+                print(f"Alexandria: {kept} items, {red} refused as red")
             if args.evolve:
                 for name, verdict in judge.evolve(args.evolve):
                     print(f"{name}: {verdict}")

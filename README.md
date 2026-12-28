@@ -61,6 +61,8 @@ python -m duopro --history
 python -m duopro --undo
 ```
 
+`python -m duopro --sync` brings the reverse engineering category of the [Alexandria library](https://github.com/gazzire/Alexandria-Biblioteca), with its risk status; anything marked red is left out.
+
 A candidate is a JSON file: `{"label", "pattern", "positive": [...], "negative": [...]}`. It is kept only if it hits its positive examples, misses its negative ones and ordinary text, runs fast, does not collide with what was learned before, and recognises something new. Only data is learned: no downloaded code is ever run. The examples come with the candidate, so approval is not proof of truth; every change is logged and can be undone.
 
 ## Use it from an AI assistant

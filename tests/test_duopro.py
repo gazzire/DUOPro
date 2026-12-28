@@ -12,7 +12,7 @@ import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from duopro import catalog, cli, formats, hunt, judge, mcp, render, server, signatures, web
+from duopro import alexandria, catalog, cli, formats, hunt, judge, mcp, render, server, signatures, web
 from duopro.core import Report, analyze, entropy, extract_strings
 
 
@@ -218,6 +218,17 @@ class SelfBuilding(unittest.TestCase):
                  "examples": dict(self.GOOD, positive=[])}
         for reason, candidate in cases.items():
             self.assertIn(reason, judge.judge(candidate) or "approved", reason)
+
+    def test_alexandria_category(self):
+        index = self.inbox / "indice.csv"
+        index.write_text("codigo,titulo,categoria,status,etiquetas,licenca,link\n"
+                         "REV-0001,a/good,Engenharia Reversa,SÓ CATÁLOGO,x,MIT,https://github.com/a/goodtool\n"
+                         "REV-0002,a/red,Engenharia Reversa,VERMELHO,x,MIT,https://github.com/a/redtool\n"
+                         "SKL-0001,a/other,Skill,SÓ CATÁLOGO,skill,,https://github.com/a/othertool\n", encoding="utf-8")
+        self.assertEqual(alexandria.sync(str(index)), (1, 1))
+        self.assertEqual(catalog.search("goodtool")[0], 1)
+        self.assertEqual(catalog.search("redtool")[0], 0)
+        self.assertEqual(catalog.search("othertool")[0], 0)
 
     def test_robot_filters_what_it_finds(self):
         def repo(name, text, stars=500):
