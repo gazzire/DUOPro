@@ -341,6 +341,15 @@ class DamagedPackage(unittest.TestCase):
             self.assertEqual(java.read(str(path)), ([], 1))
 
 
+class OwnCode(unittest.TestCase):
+    def test_own_package_wins_over_library_prefix(self):
+        from duopro import abilities
+        classes = [{"name": "com.google.meu.Tela", "calls": ["java.net.URL.openConnection"]},
+                   {"name": "okhttp3.Call", "calls": ["java.net.URL.openConnection"]}]
+        found = abilities.from_classes(classes, own=("com.google.meu.",))["Uses the network"]
+        self.assertEqual(([c for c, _ in found["own"]], [c for c, _ in found["library"]]), (["com.google.meu.Tela"], ["okhttp3.Call"]))
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
