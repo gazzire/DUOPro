@@ -32,12 +32,21 @@ def main(argv=None):
     parser.add_argument("--clone", metavar="FOLDER", help="sheet of the target in FOLDER, to build a new app from it")
     parser.add_argument("--want", action="append", default=[], metavar="TEXT", help="with --clone: how you want the new app (repeatable)")
     parser.add_argument("--function", action="append", default=[], metavar="TEXT", help="with --clone: a function seen in the original (repeatable)")
+    parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
+    parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.score:
+        try:
+            print(clone.score(args.score, args.mark))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
     if args.clone:
         try:
             sheet, new = clone.create(args.clone, args.target, args.function, args.want)
