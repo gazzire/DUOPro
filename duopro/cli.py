@@ -36,6 +36,7 @@ def main(argv=None):
     parser.add_argument("--rule", action="append", default=[], metavar="TEXT", help="with --clone: a rule the original follows, e.g. it asks before deleting (repeatable)")
     parser.add_argument("--data", action="append", default=[], metavar="TEXT", help="with --clone: something the original stores, e.g. price of each product (repeatable)")
     parser.add_argument("--seen", metavar="WHERE", help="with --clone: where the items of this call were seen (screen or page)")
+    parser.add_argument("--report", metavar="FOLDER", help="write the sheet of FOLDER as one page (RELATORIO.html)")
     parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
     parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
@@ -49,6 +50,13 @@ def main(argv=None):
         try:
             print(net.report(args.target or ""))
         except (OSError, ValueError, struct.error, IndexError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.report:
+        try:
+            print(clone.report(args.report))
+        except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
         return 0

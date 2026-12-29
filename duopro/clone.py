@@ -1,5 +1,6 @@
 """Sheet of an original program, to build a new app from it.
 The sheet records what the original does, never its code, texts or images."""
+import html
 import json
 from pathlib import Path
 
@@ -100,6 +101,32 @@ def score(folder, changes=()):
         sheet["rounds"].append(percent(sheet))
         save(folder, sheet)
     return to_text(sheet)
+
+
+def to_html(sheet):
+    """The sheet as one page to read and decide on. Nothing is loaded from outside."""
+    mark_of = {"feito": "&#10003;", "parcial": "&#8776;", "falta": "&#9675;"}
+    esc = html.escape
+    parts = ['<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Ficha do clone</title>',
+             "<style>body{font:17px/1.5 system-ui;max-width:760px;margin:2em auto;padding:0 1em}"
+             "li{list-style:none;margin:.3em 0}small{color:#666}progress{width:100%}</style>",
+             f"<h1>Ficha do clone</h1><p>Original: {esc(', '.join(sheet['originals']) or 'nenhum')}</p>",
+             f'<progress max="100" value="{percent(sheet)}"></progress><p>{percent(sheet)}% feito</p>']
+    for group, title in GROUPS.items():
+        items = [i for i in sheet["items"] if i["group"] == group]
+        if items:
+            parts.append(f"<h2>{esc(title)}</h2><ul>")
+            for i in items:
+                where = f" <small>visto em: {esc(i['seen'])}</small>" if i.get("seen") else ""
+                parts.append(f"<li>{mark_of[i['state']]} {i['id']}. {esc(i['text'])}{where}</li>")
+            parts.append("</ul>")
+    return "\n".join(parts)
+
+
+def report(folder):
+    path = Path(folder) / "RELATORIO.html"
+    path.write_text(to_html(load(folder)), encoding="utf-8")
+    return path
 
 
 def to_text(sheet):

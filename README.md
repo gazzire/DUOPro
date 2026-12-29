@@ -52,6 +52,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--rule` adds a rule the original follows to the sheet.
 - `--data` records what the original stores (the field, never real values).
 - `--seen` notes where each item was observed, so nothing is invented.
+- `--report` writes the sheet as one page that is easy to read.
 - `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does.
 - `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom and which sites (DNS, HTTPS names), unprotected web requests and a warning when a password travels unprotected (never shown).
 - `--map` groups the catalog by function and says what DUOPro already does in each.

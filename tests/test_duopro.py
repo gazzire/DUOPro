@@ -371,6 +371,14 @@ class CloneSheet(unittest.TestCase):
             self.assertIn("busca por nome (visto em: tela inicial)", text)
             self.assertNotIn("tela escura (visto", text)
 
+    def test_report_is_one_safe_page(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, functions=["<script>alert(1)</script>"])
+            page = clone.report(folder).read_text(encoding="utf-8")
+            self.assertIn("&lt;script&gt;", page)
+            self.assertNotIn("<script>", page)
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
