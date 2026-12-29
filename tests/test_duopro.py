@@ -493,6 +493,18 @@ class CloneSheet(unittest.TestCase):
         self.assertIn("- 1: A | Grátis | sem nota", appstore.search("lista de compras&x=1", get=get))
         self.assertIn("term=lista+de+compras%26x%3D1&country=br", asked[0])
 
+    def test_complaints_keep_low_ratings_without_names(self):
+        from duopro import appstore
+        entry = lambda rating, text: {"im:rating": {"label": rating}, "content": {"label": text},
+                                      "title": {"label": "t"}, "author": {"name": {"label": "Fulano"}}}
+        feed = {"feed": {"entry": [entry("1", "trava\nsempre"), entry("5", "ótimo")]}}
+        text = appstore.complaints("123456789", get=lambda url: json.dumps(feed).encode())
+        self.assertIn("1 de 2", text)
+        self.assertIn("trava sempre", text)
+        self.assertNotIn("Fulano", text)
+        self.assertNotIn("ótimo", text)
+        self.assertIn("não devolveu", appstore.complaints("123456789", get=lambda url: b'{"feed": {}}'))
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
