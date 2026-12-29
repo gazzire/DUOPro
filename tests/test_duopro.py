@@ -426,6 +426,14 @@ class CloneSheet(unittest.TestCase):
             self.assertEqual(clone.percent(sheet), 100)
             self.assertIn("background:#1a2b3c", clone.to_html(sheet))
 
+    def test_checklist_has_one_test_per_item(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, rules=["apaga so depois de confirmar"], barriers=["contrato"])
+            text = clone.checklist(folder).read_text(encoding="utf-8")
+            self.assertIn("Testar: apaga so depois de confirmar", text)
+            self.assertNotIn("contrato", text)
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
