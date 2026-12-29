@@ -64,6 +64,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - `--apps <palavras>` lista apps parecidos da App Store com preço e nota.
 - `--complaints <número do app>` lista comentários recentes com nota baixa da App Store, sem o nome de quem escreveu.
 - `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz.
+- `--review` confere o código-fonte com regras fixas (chaves expostas, injeção de SQL, XSS, chamadas perigosas); `--changes [BASE]` olha só as linhas alteradas. Regra não acha erro de lógica: a [skill](skills/duopro/SKILL.md) faz o assistente ler o código também.
 - `--network` lê uma captura de rede salva (.pcap, .pcapng): quem conversou com quem e quais sites (DNS, nomes HTTPS), pedidos web sem proteção e aviso quando uma senha trafega sem proteção (nunca mostrada).
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.
 - `--rules minhas.json` aplica suas próprias regras: `{"nome": "expressão"}`.
