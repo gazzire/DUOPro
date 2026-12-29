@@ -351,6 +351,12 @@ class OwnCode(unittest.TestCase):
 
 
 class CloneSheet(unittest.TestCase):
+    def test_rules_have_their_own_group(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, rules=["so apaga depois de confirmar"])
+            self.assertIn("## Regras", clone.to_text(sheet))
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
