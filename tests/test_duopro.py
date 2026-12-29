@@ -193,7 +193,7 @@ class Assistant(unittest.TestCase):
         mcp.serve([json.dumps(x).encode() for x in lines] + [b"not json"], sink)
         replies = [json.loads(x) for x in sink.getvalue().splitlines()]
         self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4, None])
-        self.assertEqual([t["name"] for t in replies[1]["result"]["tools"]], ["inspect", "compare", "decompile", "abilities", "classes", "find_tool"])
+        self.assertEqual([t["name"] for t in replies[1]["result"]["tools"]], ["inspect", "compare", "decompile", "abilities", "classes", "review", "find_tool"])
         self.assertIn("ghidra", replies[2]["result"]["content"][0]["text"])
         self.assertTrue(replies[3]["result"]["isError"])
 

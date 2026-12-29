@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from duopro import cli, review
+from duopro import cli, mcp, review
 
 
 class Python(unittest.TestCase):
@@ -58,6 +58,16 @@ class Web(unittest.TestCase):
         for code in ('el.innerHTML = "";', "el.innerHTML = '<br>';", "if (el.innerHTML == x) {}",
                      "model.eval()", "// eval(x)", 'db.query("select * from t where id=?", [id])'):
             self.assertFalse(self.problems(code), code)
+
+
+class Assistant(unittest.TestCase):
+    def test_review_tool(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "a.py").write_text("eval(x)\n", encoding="utf-8")
+            reply = mcp.handle({"id": 1, "method": "tools/call",
+                                "params": {"name": "review", "arguments": {"target": folder}}})
+        self.assertFalse(reply["result"]["isError"])
+        self.assertIn("a.py:1", reply["result"]["content"][0]["text"])
 
 
 @unittest.skipUnless(shutil.which("git"), "git not installed")
