@@ -1,6 +1,7 @@
 """Reads network captures. Own reader: nothing is sent or captured, only a saved file is read."""
 import ipaddress
 import os
+import re
 import struct
 
 CAP = 256 * 1024 * 1024
@@ -196,6 +197,32 @@ def web_requests(path):
     return found
 
 
+FIELD = re.compile(rb"(?:^|[?&\s])(?:password|passwd|senha|pwd|pass)=[^&\s]", re.I)
+
+
+def exposed(path):
+    """Where a password travelled unprotected. The value itself is never returned."""
+    found = []
+    for proto, _, _, target, port, payload in segments(path):
+        if proto != "TCP":
+            continue
+        kind = None
+        if payload.startswith(METHODS):
+            if re.search(rb"\r\nauthorization:\s*basic\s", payload, re.I):
+                kind = "web login (Basic)"
+            elif FIELD.search(payload):
+                kind = "password field in a web request"
+        elif port == 21 and payload[:5].upper() == b"PASS ":
+            kind = "FTP password"
+        elif port == 110 and payload[:5].upper() == b"PASS ":
+            kind = "e-mail password (POP3)"
+        elif port == 143 and re.match(rb"\S+ LOGIN ", payload, re.I):
+            kind = "e-mail password (IMAP)"
+        if kind and (kind, target, port) not in found:
+            found.append((kind, target, port))
+    return found
+
+
 def report(path, limit=40):
     lines = [summary(path), "", "Conversations (client -> server):"]
     for proto, client, server, port, count, size in conversations(path)[:limit]:
@@ -206,4 +233,8 @@ def report(path, limit=40):
     pages = web_requests(path)
     if pages:
         lines += ["", "Requests without protection (HTTP):"] + [f"  {m} {h}{p}" for m, h, p in pages[:limit]]
+    open_passwords = exposed(path)
+    if open_passwords:
+        lines += ["", "WARNING - passwords sent without protection (values not shown):"]
+        lines += [f"  {kind} to {server}:{port}" for kind, server, port in open_passwords[:limit]]
     return "\n".join(lines)
