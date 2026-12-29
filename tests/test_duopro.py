@@ -363,6 +363,14 @@ class CloneSheet(unittest.TestCase):
             sheet, _ = clone.create(folder, data=["preco de cada produto"])
             self.assertIn("## Dados que guarda", clone.to_text(sheet))
 
+    def test_items_say_where_they_were_seen(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, functions=["busca por nome"], wishes=["tela escura"], where="tela inicial")
+            text = clone.to_text(sheet)
+            self.assertIn("busca por nome (visto em: tela inicial)", text)
+            self.assertNotIn("tela escura (visto", text)
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:

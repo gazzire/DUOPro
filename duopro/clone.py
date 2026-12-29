@@ -24,12 +24,14 @@ def save(folder, sheet):
     (folder / "FICHA.md").write_text(to_text(sheet) + "\n", encoding="utf-8")
 
 
-def add(sheet, group, text):
+def add(sheet, group, text, where=None):
     """Adds once. Existing items keep their state: nothing is ever removed."""
     text = " ".join(text.split())
     if not text or any(i["group"] == group and i["text"].lower() == text.lower() for i in sheet["items"]):
         return 0
     sheet["items"].append({"id": len(sheet["items"]) + 1, "group": group, "text": text, "state": "falta"})
+    if where:
+        sheet["items"][-1]["seen"] = " ".join(where.split())
     return 1
 
 
@@ -50,7 +52,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -61,11 +63,11 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=()):
         name = Path(target).name or target
         if name not in sheet["originals"]:
             sheet["originals"].append(name)
-        new += sum(add(sheet, *item) for item in seen(target))
-    new += sum(add(sheet, "faz", text) for text in functions)
+        new += sum(add(sheet, *item, where=name) for item in seen(target))
+    new += sum(add(sheet, "faz", text, where) for text in functions)
     new += sum(add(sheet, "pedido", text) for text in wishes)
-    new += sum(add(sheet, "regra", text) for text in rules)
-    new += sum(add(sheet, "dado", text) for text in data)
+    new += sum(add(sheet, "regra", text, where) for text in rules)
+    new += sum(add(sheet, "dado", text, where) for text in data)
     save(folder, sheet)
     return sheet, new
 
@@ -109,5 +111,5 @@ def to_text(sheet):
     for group, title in GROUPS.items():
         items = [i for i in sheet["items"] if i["group"] == group]
         if items:
-            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else '~' if i['state'] == 'parcial' else ' '}] {i['id']}. {i['text']}" for i in items]
+            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else '~' if i['state'] == 'parcial' else ' '}] {i['id']}. {i['text']}" + (f" (visto em: {i['seen']})" if i.get("seen") else "") for i in items]
     return "\n".join(lines)
