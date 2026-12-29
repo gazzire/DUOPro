@@ -51,6 +51,7 @@ def main(argv=None):
     parser.add_argument("--apps", metavar="WORDS", help="search similar apps in the App Store; goes online")
     parser.add_argument("--complaints", metavar="ID", help="recent low-rated App Store reviews of an app; goes online")
     parser.add_argument("--review", action="store_true", help="review the source code of a folder or file (Portuguese)")
+    parser.add_argument("--changes", nargs="?", const="HEAD", metavar="BASE", help="with --review: only lines changed since BASE (default: last commit)")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -88,7 +89,7 @@ def main(argv=None):
         return 0
     if args.review:
         try:
-            print(review.to_text(*review.review(args.target or ".")))
+            print(review.to_text(*review.review(args.target or ".", args.changes)))
         except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

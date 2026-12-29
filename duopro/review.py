@@ -2,6 +2,7 @@
 import ast
 import os
 import re
+import subprocess
 from pathlib import Path
 
 from .signatures import SECRET, mask
@@ -99,14 +100,50 @@ def files(root):
                 yield path
 
 
-def review(target):
+def _git(root, *args):
+    # settings of the repository must not make git run other programs
+    command = ["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", *args]
+    try:
+        done = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ValueError(f"git did not answer: {error}")
+    if done.returncode:
+        raise ValueError(done.stderr.strip() or "git failed")
+    return done.stdout
+
+
+def changed(root, base="HEAD"):
+    """{file: changed lines} since `base`; None means the whole file is new."""
+    if base.startswith("-"):
+        raise ValueError(f"not a git version: {base}")
+    diff = _git(root, "diff", "--no-ext-diff", "--no-textconv", "--relative", "--unified=0",
+                "--src-prefix=a/", "--dst-prefix=b/", base, "--")
+    lines, name = {}, None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            name = line[6:].rstrip("\t") if line.startswith("+++ b/") else None
+        elif name and line.startswith("@@"):
+            start, count = re.match(r"@@ \S+ \+(\d+)(?:,(\d+))?", line).groups()
+            lines.setdefault(name, set()).update(range(int(start), int(start) + int(count or 1)))
+    for name in _git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0"):
+        if name:
+            lines[name] = None
+    return lines
+
+
+def review(target, base=None):
     """(findings, files read, files left out). A finding is (severity, file, line, problem, fix)."""
     root = Path(target)
     if not root.exists():
         raise ValueError(f"not found: {target}")
+    if base is not None and not root.is_dir():
+        raise ValueError("to review only the changes, give the project folder")
+    only = None if base is None else changed(root, base)
     findings, read, left = [], 0, []
     for path in files(root):
         name = path.name if root.is_file() else path.relative_to(root).as_posix()
+        if only is not None and name not in only:
+            continue
         try:
             if path.stat().st_size > LIMIT:
                 left.append(f"{name} (grande demais)")
@@ -117,7 +154,8 @@ def review(target):
             left.append(f"{name} (não deu para ler)")
             continue
         read += 1
-        findings += [(severity, name, line, problem, fix) for line, severity, problem, fix in found]
+        findings += [(severity, name, line, problem, fix) for line, severity, problem, fix in found
+                     if only is None or only[name] is None or line in only[name]]
     findings.sort(key=lambda f: (ORDER.index(f[0]), f[1], f[2]))
     return findings, read, left
 
