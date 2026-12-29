@@ -357,6 +357,12 @@ class CloneSheet(unittest.TestCase):
             sheet, _ = clone.create(folder, rules=["so apaga depois de confirmar"])
             self.assertIn("## Regras", clone.to_text(sheet))
 
+    def test_stored_data_has_its_own_group(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, data=["preco de cada produto"])
+            self.assertIn("## Dados que guarda", clone.to_text(sheet))
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
