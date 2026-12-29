@@ -7,7 +7,7 @@ from . import abilities, portuguese
 from .core import analyze
 
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
-GROUPS = {"faz": "O que o original faz", "tela": "Telas do original", "pedido": "Do meu jeito"}
+GROUPS = {"faz": "O que o original faz", "regra": "Regras", "tela": "Telas do original", "pedido": "Do meu jeito"}
 
 
 def load(folder):
@@ -50,7 +50,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=()):
+def create(folder, target=None, functions=(), wishes=(), rules=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -64,6 +64,7 @@ def create(folder, target=None, functions=(), wishes=()):
         new += sum(add(sheet, *item) for item in seen(target))
     new += sum(add(sheet, "faz", text) for text in functions)
     new += sum(add(sheet, "pedido", text) for text in wishes)
+    new += sum(add(sheet, "regra", text) for text in rules)
     save(folder, sheet)
     return sheet, new
 

@@ -31,6 +31,7 @@ Then write an original version of the feature. Do not copy code from the target.
 
 1. Ask for the original and how the person wants the new app, if missing.
 2. `python -m duopro <original> --clone <folder> --want "..."` writes the sheet (repeating only adds). Add functions you observe with `--function "..."`.
+   Rules you see go in `--rule` ("only deletes after asking").
 3. Show the sheet and get a go-ahead before writing code.
 4. Write the new app with its own code, name and look. Never copy the original's code, texts, images or brand.
 5. Test each item, then `python -m duopro --score <folder> --mark 3=feito --mark 4,5=parcial`. Mark "feito" only what was tested.
