@@ -418,6 +418,14 @@ class CloneSheet(unittest.TestCase):
             with self.assertRaises(ValueError):
                 clone.create(folder, flows=["sem passos"])
 
+    def test_style_is_reference_with_color_squares(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, functions=["busca"], styles=["fundo #1a2b3c"])
+            clone.mark(sheet, "1=feito")
+            self.assertEqual(clone.percent(sheet), 100)
+            self.assertIn("background:#1a2b3c", clone.to_html(sheet))
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
