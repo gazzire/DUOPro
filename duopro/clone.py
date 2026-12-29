@@ -2,6 +2,7 @@
 The sheet records what the original does, never its code, texts or images."""
 import html
 import json
+import re
 from pathlib import Path
 
 from . import abilities, portuguese
@@ -9,6 +10,22 @@ from .core import analyze
 
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
 GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "pedido": "Do meu jeito"}
+
+
+PERSONAL = (
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[e-mail]"),
+    (re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/\d{4}-?\d{2}\b"), "[CNPJ]"),
+    (re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b"), "[CPF]"),
+    (re.compile(r"(?:\+55\s?)?(?:\(\d{2}\)\s?|\b\d{2}\s)9?\d{4}[-\s]?\d{4}\b"), "[telefone]"),
+    (re.compile(r"(https?://[^\s?#]+)[?#]\S*"), r"\1"),  # what follows ? in an address may hold keys
+)
+
+
+def private(text):
+    """Takes personal data out before it is written to a sheet."""
+    for pattern, label in PERSONAL:
+        text = pattern.sub(label, text)
+    return text
 
 
 def load(folder):
@@ -27,12 +44,12 @@ def save(folder, sheet):
 
 def add(sheet, group, text, where=None):
     """Adds once. Existing items keep their state: nothing is ever removed."""
-    text = " ".join(text.split())
+    text = private(" ".join(text.split()))
     if not text or any(i["group"] == group and i["text"].lower() == text.lower() for i in sheet["items"]):
         return 0
     sheet["items"].append({"id": len(sheet["items"]) + 1, "group": group, "text": text, "state": "falta"})
     if where:
-        sheet["items"][-1]["seen"] = " ".join(where.split())
+        sheet["items"][-1]["seen"] = private(" ".join(where.split()))
     return 1
 
 

@@ -379,6 +379,16 @@ class CloneSheet(unittest.TestCase):
             self.assertIn("&lt;script&gt;", page)
             self.assertNotIn("<script>", page)
 
+    def test_personal_data_stays_out(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, functions=["cliente ana@exemplo.com (31) 99999-1234 CPF 123.456.789-09",
+                                                       "frete gratis acima de R$ 100"], where="https://loja.exemplo/p?token=abc")
+            text = clone.to_text(sheet)
+            for secret in ("ana@", "99999", "123.456", "token=abc"):
+                self.assertNotIn(secret, text)
+            self.assertIn("R$ 100", text)
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
