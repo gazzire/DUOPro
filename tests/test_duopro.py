@@ -434,6 +434,15 @@ class CloneSheet(unittest.TestCase):
             self.assertIn("Testar: apaga so depois de confirmar", text)
             self.assertNotIn("contrato", text)
 
+    def test_guide_puts_barriers_first_and_skips_done(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, functions=["busca", "exporta"], barriers=["precisa contrato"])
+            clone.score(folder, ["1=feito"])
+            text = clone.guide(folder).read_text(encoding="utf-8")
+            self.assertLess(text.index("precisa contrato"), text.index("exporta"))
+            self.assertNotIn("busca", text)
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:

@@ -42,6 +42,7 @@ def main(argv=None):
     parser.add_argument("--flow", action="append", default=[], metavar="TEXT", help="with --clone: a task step by step, e.g. \'buy: open > choose > pay\' (repeatable)")
     parser.add_argument("--style", action="append", default=[], metavar="TEXT", help="with --clone: a color or letter seen, e.g. background #ffffff (repeatable)")
     parser.add_argument("--check", metavar="FOLDER", help="write what to test in the new app (CONFERENCIA.md in FOLDER)")
+    parser.add_argument("--guide", metavar="FOLDER", help="write the order to build the new app (GUIA.md in FOLDER)")
     parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
     parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
@@ -68,6 +69,13 @@ def main(argv=None):
     if args.check:
         try:
             print(clone.checklist(args.check))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.guide:
+        try:
+            print(clone.guide(args.guide))
         except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

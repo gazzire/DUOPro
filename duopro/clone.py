@@ -181,6 +181,29 @@ def checklist(folder):
     return path
 
 
+ORDER = (("barreira", "Resolver primeiro"), ("dado", "Guardar os dados"), ("tela", "Montar as telas"),
+         ("fluxo", "Fazer cada tarefa funcionar"), ("faz", "Completar as funções"), ("regra", "Aplicar as regras"),
+         ("pedido", "Deixar do seu jeito"))
+
+
+def guide(folder):
+    """The order to build the new app, from the sheet."""
+    sheet = load(folder)
+    lines = ["# Guia para construir", "", "Código, nome, textos, imagens e visual próprios. Nada copiado do original."]
+    step = 0
+    for group_, title in ORDER:
+        items = [i for i in sheet["items"] if i["group"] == group_ and i["state"] != "feito"]
+        if items:
+            step += 1
+            lines += ["", f"## {step}. {title}"] + [f"- {i['id']}. {i['text']}" for i in items]
+    if not step:
+        lines += ["", "Nada pendente."]
+    lines += ["", "Depois de cada passo: `--check` e `--score`."]
+    path = Path(folder) / "GUIA.md"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 def report(folder):
     path = Path(folder) / "RELATORIO.html"
     path.write_text(to_html(load(folder)), encoding="utf-8")
