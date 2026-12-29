@@ -13,6 +13,30 @@ LIMIT = 1_000_000
 ORDER = ("alta", "média", "baixa")
 PASSWORD = re.compile(r"""(?i)\b\w*(?:password|passwd|senha|secret|api_?key|token)\w*["']?\s*[:=]\s*["'](?!__\w+__["'])([^"'\s{}$<>]{6,})["']""")
 
+WEB = {".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".html", ".vue"}
+WEB_RULES = [
+    (re.compile(r"""\.(?:inner|outer)HTML\s*\+?=(?!=)(?!\s*(?:""|''|``|"[^"+]*"|'[^'+]*')\s*;?\s*$)"""), "alta",
+     "Texto colocado na página como HTML (XSS)", "Use textContent, ou limpe o texto antes"),
+    (re.compile(r"\bdangerouslySetInnerHTML\b|\bv-html\s*="), "alta",
+     "HTML inserido direto na tela (XSS)", "Mostre como texto, ou limpe o HTML antes"),
+    (re.compile(r"\bdocument\.write\s*\("), "média", "document.write na página", "Crie o elemento e use textContent"),
+    (re.compile(r"(?<![.\w])eval\s*\(|\bnew Function\s*\("), "alta", "Texto rodado como código", "Use JSON.parse ou uma lista de opções permitidas"),
+    (re.compile(r"""(?i)["'`]\s*(?:select\s.+\sfrom|insert\s+into|update\s+\w+\s+set|delete\s+from)\b[^"'`]*(?:\$\{|["'`]\s*\+)"""), "alta",
+     "Consulta ao banco montada juntando texto (injeção de SQL)", "Use parâmetros: query(sql, [valor])"),
+    (re.compile(r"rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED"), "alta",
+     "Conferência do certificado desligada", "Tire essa opção"),
+    (re.compile(r"^\s*debugger\s*;?\s*$"), "baixa", "Ponto de parada esquecido (debugger)", "Apague a linha"),
+]
+
+
+def web_rules(text):
+    for number, line in enumerate(text.splitlines(), 1):
+        if len(line) > 2000 or line.lstrip().startswith(("//", "*", "/*")):
+            continue
+        for pattern, severity, problem, fix in WEB_RULES:
+            if pattern.search(line):
+                yield number, severity, problem, fix
+
 
 def _name(node):
     if isinstance(node, ast.Attribute):
@@ -84,6 +108,8 @@ def check(text, suffix):
     found = list(secret_rules(text))
     if suffix == ".py":
         found += python_rules(text)
+    elif suffix in WEB:
+        found += web_rules(text)
     lines = text.splitlines()
     return [f for f in found if "duopro: ok" not in "".join(lines[f[0] - 1:f[0]])]
 
