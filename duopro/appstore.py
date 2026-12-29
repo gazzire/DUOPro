@@ -2,6 +2,7 @@
 import html
 import json
 import re
+from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
 
 from .clone import private
@@ -97,4 +98,20 @@ def play_report(text, country="br", get=fetch):
     if app.get("description"):
         lines += ["", "## Descrição (texto do dono, só para estudar)", clean(html.unescape(str(app["description"])))]
     lines += ["", "Não copiar nome, textos, imagens nem marca."]
+    return "\n".join(lines)
+
+
+def search(words, country="br", get=fetch):
+    """Similar apps in the App Store, to compare before cloning."""
+    if not re.fullmatch(r"[a-z]{2}", country) or not str(words).strip():
+        raise ValueError("give words to search and a two-letter country")
+    url = f"https://itunes.apple.com/search?term={quote_plus(str(words).strip())}&country={country}&entity=software&limit=10"
+    found = json.loads(get(url)).get("results") or []
+    lines = [f"# Apps parecidos na App Store: {clean(words, 100)}", ""]
+    for app in found:
+        score = app.get("averageUserRating")
+        lines.append(f"- {app.get('trackId')}: {clean(app.get('trackName', '?'), 100)} | {app.get('formattedPrice') or '?'} | "
+                     + (f"nota {score:.1f} ({app.get('userRatingCount', 0)})" if score else "sem nota"))
+    if not found:
+        lines.append("Nenhum encontrado.")
     return "\n".join(lines)

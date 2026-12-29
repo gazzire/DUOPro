@@ -482,6 +482,17 @@ class CloneSheet(unittest.TestCase):
         with self.assertRaises(ValueError):
             appstore.play_report("com.exemplo.lista", get=lambda url: b"<html></html>")
 
+    def test_app_search_encodes_the_words(self):
+        from duopro import appstore
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            return json.dumps({"results": [{"trackId": 1, "trackName": "A", "formattedPrice": "Grátis"}]}).encode()
+
+        self.assertIn("- 1: A | Grátis | sem nota", appstore.search("lista de compras&x=1", get=get))
+        self.assertIn("term=lista+de+compras%26x%3D1&country=br", asked[0])
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
