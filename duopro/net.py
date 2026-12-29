@@ -21,11 +21,33 @@ def _classic(data):
         at += 16 + size
 
 
+def _next_generation(data):
+    order, links, at = "<", [], 0
+    while at + 12 <= len(data):
+        if data[at:at + 4] == b"\x0a\x0d\x0d\x0a":  # section header: sets the byte order
+            order, links = "<" if data[at + 8:at + 12] == b"\x4d\x3c\x2b\x1a" else ">", []
+        kind, size = struct.unpack_from(order + "II", data, at)
+        if size < 12 or size % 4 or at + size > len(data):
+            break
+        body = data[at + 8:at + size - 4]
+        if kind == 1:
+            links.append(struct.unpack_from(order + "H", body)[0])
+        elif kind == 6 and len(body) >= 20:  # enhanced packet
+            which, _, _, length, _ = struct.unpack_from(order + "5I", body)
+            if which < len(links):
+                yield links[which], body[20:20 + length]
+        elif kind == 3 and links:  # simple packet
+            yield links[0], body[4:4 + struct.unpack_from(order + "I", body)[0]]
+        at += size
+
+
 def packets(path):
     """(link type, bytes) of every packet in a capture file."""
     data = _read(path)
     if data[:4] in MAGIC and len(data) >= 24:
         return _classic(data)
+    if data[:4] == b"\x0a\x0d\x0d\x0a":
+        return _next_generation(data)
     raise ValueError("not a network capture")
 
 

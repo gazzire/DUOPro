@@ -388,6 +388,16 @@ class Network(unittest.TestCase):
             path.write_bytes(data)
             return function(str(path))
 
+    def test_pcapng_capture(self):
+        from duopro import net
+
+        def block(kind, body):
+            body += b"\0" * (-len(body) % 4)
+            return struct.pack("<II", kind, len(body) + 12) + body + struct.pack("<I", len(body) + 12)
+        data = (block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1)) + block(1, struct.pack("<HHI", 1, 0, 0))
+                + block(6, struct.pack("<5I", 0, 0, 0, 5, 5) + b"hello"))
+        self.assertEqual(self.read(data, net.summary), "1 packets, 5 bytes")
+
     def test_classic_capture(self):
         from duopro import net
         self.assertEqual(self.read(pcap(b"x" * 60, b"y" * 40), net.summary), "2 packets, 100 bytes")
