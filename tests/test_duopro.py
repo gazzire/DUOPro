@@ -389,6 +389,14 @@ class CloneSheet(unittest.TestCase):
                 self.assertNotIn(secret, text)
             self.assertIn("R$ 100", text)
 
+    def test_barriers_do_not_count_in_the_score(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, functions=["busca"], barriers=["pagamento precisa de contrato"])
+            clone.mark(sheet, "1=feito")
+            self.assertEqual(clone.percent(sheet), 100)
+            self.assertIn("## O que pode barrar o seu app", clone.to_text(sheet))
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
