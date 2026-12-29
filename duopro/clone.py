@@ -9,7 +9,9 @@ from . import abilities, portuguese
 from .core import analyze
 
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
-GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "pedido": "Do meu jeito"}
+GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "pedido": "Do meu jeito",
+          "barreira": "O que pode barrar o seu app"}
+NOTES = ("barreira",)  # warnings to decide on, not things to build
 
 
 PERSONAL = (
@@ -70,7 +72,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -86,6 +88,7 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), wher
     new += sum(add(sheet, "pedido", text) for text in wishes)
     new += sum(add(sheet, "regra", text, where) for text in rules)
     new += sum(add(sheet, "dado", text, where) for text in data)
+    new += sum(add(sheet, "barreira", text, where) for text in barriers)
     save(folder, sheet)
     return sheet, new
 
@@ -104,9 +107,13 @@ def mark(sheet, change):
             item["state"] = state
 
 
+def goals(sheet):
+    return [i for i in sheet["items"] if i["group"] not in NOTES]
+
+
 def percent(sheet):
-    total = len(sheet["items"])
-    return round(100 * sum(STATES[i["state"]] for i in sheet["items"]) / total) if total else 0
+    items = goals(sheet)
+    return round(100 * sum(STATES[i["state"]] for i in items) / len(items)) if items else 0
 
 
 def score(folder, changes=()):
@@ -148,8 +155,8 @@ def report(folder):
 
 def to_text(sheet):
     lines = ["# Ficha do clone", "", "Original: " + (", ".join(sheet["originals"]) or "nenhum")]
-    done = sum(i["state"] == "feito" for i in sheet["items"])
-    lines.append(f"Placar: {done} de {len(sheet['items'])} feitos ({percent(sheet)}%)")
+    done = sum(i["state"] == "feito" for i in goals(sheet))
+    lines.append(f"Placar: {done} de {len(goals(sheet))} feitos ({percent(sheet)}%)")
     if sheet["rounds"]:
         lines.append("Rodadas: " + " -> ".join(f"{p}%" for p in sheet["rounds"]))
     for group, title in GROUPS.items():

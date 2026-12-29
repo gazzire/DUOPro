@@ -37,6 +37,7 @@ def main(argv=None):
     parser.add_argument("--data", action="append", default=[], metavar="TEXT", help="with --clone: something the original stores, e.g. price of each product (repeatable)")
     parser.add_argument("--seen", metavar="WHERE", help="with --clone: where the items of this call were seen (screen or page)")
     parser.add_argument("--report", metavar="FOLDER", help="write the sheet of FOLDER as one page (RELATORIO.html)")
+    parser.add_argument("--barrier", action="append", default=[], metavar="TEXT", help="with --clone: what may block the new app: approval, law, brand (repeatable)")
     parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
     parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
@@ -69,7 +70,7 @@ def main(argv=None):
         return 0
     if args.clone:
         try:
-            sheet, new = clone.create(args.clone, args.target, args.function, args.want, args.rule, args.data, args.seen)
+            sheet, new = clone.create(args.clone, args.target, args.function, args.want, args.rule, args.data, args.seen, args.barrier)
         except (OSError, ValueError, zipfile.BadZipFile) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
