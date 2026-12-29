@@ -55,6 +55,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - Dados pessoais escritos na ficha (e-mail, telefone, CPF, CNPJ, chaves em endereços) são retirados.
 - `--barrier` anota o que pode barrar o app novo (aprovação, lei, marca); não conta no placar.
 - `--screen` anota cada tela e seus estados (vazia, erro, carregando).
+- `--flow` anota uma tarefa passo a passo.
 - `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz.
 - `--network` lê uma captura de rede salva (.pcap, .pcapng): quem conversou com quem e quais sites (DNS, nomes HTTPS), pedidos web sem proteção e aviso quando uma senha trafega sem proteção (nunca mostrada).
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.

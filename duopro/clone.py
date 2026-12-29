@@ -9,7 +9,7 @@ from . import abilities, portuguese
 from .core import analyze
 
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
-GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "pedido": "Do meu jeito",
+GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "fluxo": "Passo a passo", "pedido": "Do meu jeito",
           "barreira": "O que pode barrar o seu app"}
 NOTES = ("barreira",)  # warnings to decide on, not things to build
 
@@ -72,7 +72,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), screens=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), flows=(), screens=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -93,6 +93,12 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), wher
         name, _, states = screen.partition("=")
         for state in [s.strip() for s in states.split(",") if s.strip()] or [""]:
             new += add(sheet, "tela", f"{name.strip()} ({state})" if state else name.strip(), where)
+    for flow in flows:
+        name, _, steps = flow.partition(":")
+        parts = [s.strip() for s in steps.split(">") if s.strip()]
+        if not parts:
+            raise ValueError(f"use NAME: step > step, not {flow!r}")
+        new += add(sheet, "fluxo", f"{name.strip()}: " + " ".join(f"{i}) {s}" for i, s in enumerate(parts, 1)), where)
     save(folder, sheet)
     return sheet, new
 

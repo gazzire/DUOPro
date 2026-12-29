@@ -410,6 +410,14 @@ class CloneSheet(unittest.TestCase):
             self.assertEqual(new, 4)
             self.assertIn("Lista (erro)", clone.to_text(sheet))
 
+    def test_flow_keeps_the_order_of_steps(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, flows=["Comprar: abrir > escolher > pagar"])
+            self.assertIn("Comprar: 1) abrir 2) escolher 3) pagar", clone.to_text(sheet))
+            with self.assertRaises(ValueError):
+                clone.create(folder, flows=["sem passos"])
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
