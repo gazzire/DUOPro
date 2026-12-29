@@ -72,7 +72,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), screens=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -89,6 +89,10 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), wher
     new += sum(add(sheet, "regra", text, where) for text in rules)
     new += sum(add(sheet, "dado", text, where) for text in data)
     new += sum(add(sheet, "barreira", text, where) for text in barriers)
+    for screen in screens:
+        name, _, states = screen.partition("=")
+        for state in [s.strip() for s in states.split(",") if s.strip()] or [""]:
+            new += add(sheet, "tela", f"{name.strip()} ({state})" if state else name.strip(), where)
     save(folder, sheet)
     return sheet, new
 
