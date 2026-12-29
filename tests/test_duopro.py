@@ -422,6 +422,13 @@ class Network(unittest.TestCase):
         self.assertEqual(self.read(data, net.web_requests), [("GET", "example.com", "/busca")])
         self.assertNotIn("segredo123", self.read(data, net.report))
 
+    def test_exposed_password_is_never_shown(self):
+        from duopro import net
+        form = b"POST /entrar HTTP/1.1\r\nHost: example.com\r\n\r\nuser=ana&senha=abre123"
+        data = pcap(frame(50000, 80, form), frame(50001, 21, b"PASS abre123\r\n"))
+        self.assertEqual([k for k, _, _ in self.read(data, net.exposed)], ["password field in a web request", "FTP password"])
+        self.assertNotIn("abre123", self.read(data, net.report))
+
     def test_classic_capture(self):
         from duopro import net
         self.assertEqual(self.read(pcap(b"x" * 60, b"y" * 40), net.summary), "2 packets, 100 bytes")
