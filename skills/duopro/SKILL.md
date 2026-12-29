@@ -36,6 +36,7 @@ Then write an original version of the feature. Do not copy code from the target.
    Say where with `--seen "<screen or address>"`. What you did not see does not go in.
    **On a live site, only look.** Never create, save, send, delete, buy or accept anything there. No real names or values in the sheet.
    What may block the new app (approval, law, brand) goes in `--barrier`; tell the person first.
+   Screens go in `--screen "Name=empty,error,loading"`; only states you saw.
 3. Show the sheet (`--report <folder>` makes a page) and get a go-ahead before writing code.
 4. Write the new app with its own code, name and look. Never copy the original's code, texts, images or brand.
 5. Test each item, then `python -m duopro --score <folder> --mark 3=feito --mark 4,5=parcial`. Mark "feito" only what was tested.

@@ -403,6 +403,13 @@ class CloneSheet(unittest.TestCase):
             self.assertEqual(clone.percent(sheet), 100)
             self.assertIn("## O que pode barrar o seu app", clone.to_text(sheet))
 
+    def test_each_screen_state_is_an_item(self):
+        from duopro import clone
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, new = clone.create(folder, screens=["Lista=vazia, com itens, erro", "Entrada"])
+            self.assertEqual(new, 4)
+            self.assertIn("Lista (erro)", clone.to_text(sheet))
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
