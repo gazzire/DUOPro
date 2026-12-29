@@ -1,10 +1,11 @@
 import argparse
 import json
+import struct
 import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, catalog, clone, deep, ghidra, java, hunt, judge, render, roadmap, signatures
+from . import __version__, abilities, alexandria, catalog, clone, deep, ghidra, java, hunt, judge, net, render, roadmap, signatures
 from .core import analyze
 
 
@@ -34,12 +35,20 @@ def main(argv=None):
     parser.add_argument("--function", action="append", default=[], metavar="TEXT", help="with --clone: a function seen in the original (repeatable)")
     parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
     parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
+    parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.network:
+        try:
+            print(net.report(args.target or ""))
+        except (OSError, ValueError, struct.error, IndexError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
     if args.score:
         try:
             print(clone.score(args.score, args.mark))

@@ -376,6 +376,25 @@ class CloneSheet(unittest.TestCase):
             self.assertIn("] 2. salvar", Path(folder, "FICHA.md").read_text(encoding="utf-8"))
 
 
+def pcap(*packets):
+    body = b"".join(struct.pack("<4I", 0, 0, len(p), len(p)) + p for p in packets)
+    return struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1) + body
+
+
+class Network(unittest.TestCase):
+    def read(self, data, function):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "c.pcap")
+            path.write_bytes(data)
+            return function(str(path))
+
+    def test_classic_capture(self):
+        from duopro import net
+        self.assertEqual(self.read(pcap(b"x" * 60, b"y" * 40), net.summary), "2 packets, 100 bytes")
+        with self.assertRaises(ValueError):
+            self.read(b"not a capture at all, only text", net.summary)
+
+
 class SelfBuilding(unittest.TestCase):
     GOOD = {"label": "BIM: Vectorworks", "pattern": r"VectorworksSDK|\.vwx\b",
             "positive": ["VectorworksSDK.dll", "plan.vwx"], "negative": ["vector graphics", "works fine"]}
