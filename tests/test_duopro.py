@@ -398,11 +398,23 @@ class Network(unittest.TestCase):
                 + block(6, struct.pack("<5I", 0, 0, 0, 5, 5) + b"hello"))
         self.assertEqual(self.read(data, net.summary), "1 packets, 5 bytes")
 
+    def test_conversations_both_directions(self):
+        from duopro import net
+        back = dict(source=b"\x5d\xb8\xd8\x22", target=b"\x0a\x00\x00\x02")
+        talks = self.read(pcap(frame(50000, 443, b"ab"), frame(443, 50000, b"cde", **back)), net.conversations)
+        self.assertEqual(talks, [("TCP", "10.0.0.2", "93.184.216.34", 443, 2, 5)])
+
     def test_classic_capture(self):
         from duopro import net
         self.assertEqual(self.read(pcap(b"x" * 60, b"y" * 40), net.summary), "2 packets, 100 bytes")
         with self.assertRaises(ValueError):
             self.read(b"not a capture at all, only text", net.summary)
+
+
+def frame(sport, dport, payload=b"", proto=6, source=b"\x0a\x00\x00\x02", target=b"\x5d\xb8\xd8\x22"):
+    head = struct.pack(">HHIIBBHHH", sport, dport, 0, 0, 0x50, 0x18, 0, 0, 0) if proto == 6 else struct.pack(">HHHH", sport, dport, 8 + len(payload), 0)
+    ip = struct.pack(">BBHHHBBH", 0x45, 0, 20 + len(head) + len(payload), 0, 0, 64, proto, 0) + source + target
+    return b"\0" * 12 + b"\x08\x00" + ip + head + payload
 
 
 class SelfBuilding(unittest.TestCase):
