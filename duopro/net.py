@@ -176,6 +176,26 @@ def sites(path):
     return {name: sorted(how) for name, how in sorted(found.items())}
 
 
+METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"PATCH ", b"OPTIONS ")
+
+
+def web_requests(path):
+    """[(method, host, path)] of unprotected web requests. What follows "?" is left out: it may hold secrets."""
+    found = []
+    for proto, _, _, target, _, payload in segments(path):
+        if proto != "TCP" or not payload.startswith(METHODS):
+            continue
+        head = payload.split(b"\r\n\r\n", 1)[0].decode("latin-1").split("\r\n")
+        parts = head[0].split(" ")
+        if len(parts) < 3 or not parts[2].startswith("HTTP/"):
+            continue
+        host = next((line[5:].strip() for line in head[1:] if line.lower().startswith("host:")), target)
+        request = (parts[0], clean(host), clean(parts[1].split("?")[0]))
+        if request not in found:
+            found.append(request)
+    return found
+
+
 def report(path, limit=40):
     lines = [summary(path), "", "Conversations (client -> server):"]
     for proto, client, server, port, count, size in conversations(path)[:limit]:
@@ -183,4 +203,7 @@ def report(path, limit=40):
     names = sites(path)
     if names:
         lines += ["", "Sites looked up or visited:"] + [f"  {name}  ({', '.join(how)})" for name, how in list(names.items())[:limit]]
+    pages = web_requests(path)
+    if pages:
+        lines += ["", "Requests without protection (HTTP):"] + [f"  {m} {h}{p}" for m, h, p in pages[:limit]]
     return "\n".join(lines)

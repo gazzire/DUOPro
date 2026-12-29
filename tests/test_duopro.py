@@ -415,6 +415,13 @@ class Network(unittest.TestCase):
         found = self.read(pcap(frame(50000, 53, question, proto=17), frame(50001, 443, record)), net.sites)
         self.assertEqual(found, {"example.com": ["DNS"], "loja.example.org": ["HTTPS"]})
 
+    def test_web_requests_leave_query_out(self):
+        from duopro import net
+        ask = b"GET /busca?token=segredo123 HTTP/1.1\r\nHost: example.com\r\n\r\n"
+        data = pcap(frame(50000, 80, ask))
+        self.assertEqual(self.read(data, net.web_requests), [("GET", "example.com", "/busca")])
+        self.assertNotIn("segredo123", self.read(data, net.report))
+
     def test_classic_capture(self):
         from duopro import net
         self.assertEqual(self.read(pcap(b"x" * 60, b"y" * 40), net.summary), "2 packets, 100 bytes")
