@@ -168,6 +168,12 @@ class Formats(unittest.TestCase):
         self.assertEqual(len(rows), len(roadmap.FUNCTIONS))
         self.assertTrue(all(count > 0 for _, count, _, _, _ in rows))
 
+    def test_map_matches_what_exists(self):
+        from duopro import roadmap
+        level = {name: state for name, _, state, _ in roadmap.FUNCTIONS}
+        for name in ("iOS e macOS", "Java", "Rede e protocolos"):
+            self.assertEqual(level[name], "parte")
+
     def test_catalog(self):
         total, rows = catalog.search("ghidra")
         self.assertGreater(total, 1)
