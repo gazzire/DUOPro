@@ -61,6 +61,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - `--guide` escreve a ordem para construir o app novo.
 - `--appstore <número ou endereço>` mostra os dados públicos de um app da App Store (usa a internet; só envia o número e o país).
 - `--playstore <pacote ou endereço>` mostra os dados públicos de um app do Google Play.
+- `--apps <palavras>` lista apps parecidos da App Store com preço e nota.
 - `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz.
 - `--network` lê uma captura de rede salva (.pcap, .pcapng): quem conversou com quem e quais sites (DNS, nomes HTTPS), pedidos web sem proteção e aviso quando uma senha trafega sem proteção (nunca mostrada).
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.
