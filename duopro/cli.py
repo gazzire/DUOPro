@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, catalog, clone, deep, ghidra, java, hunt, judge, net, render, roadmap, signatures
+from . import __version__, abilities, alexandria, appstore, catalog, clone, deep, ghidra, java, hunt, judge, net, render, roadmap, signatures
 from .core import analyze
 
 
@@ -45,6 +45,8 @@ def main(argv=None):
     parser.add_argument("--guide", metavar="FOLDER", help="write the order to build the new app (GUIA.md in FOLDER)")
     parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
     parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
+    parser.add_argument("--appstore", metavar="ID", help="public data of an App Store app (number or address); goes online")
+    parser.add_argument("--country", default="br", help="with --appstore: store country (default: br)")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -52,6 +54,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.appstore:
+        try:
+            print(appstore.report(args.appstore, args.country))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
     if args.network:
         try:
             print(net.report(args.target or ""))

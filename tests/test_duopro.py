@@ -443,6 +443,26 @@ class CloneSheet(unittest.TestCase):
             self.assertLess(text.index("precisa contrato"), text.index("exporta"))
             self.assertNotIn("busca", text)
 
+    def test_appstore_sends_only_number_and_country(self):
+        from duopro import appstore
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            return json.dumps({"results": [{"trackName": "Lista\x1b", "formattedPrice": "Grátis",
+                                            "description": "fale com a@b.com"}]}).encode()
+
+        text = appstore.report("https://apps.apple.com/br/app/x/id123456789?uo=4", get=get)
+        self.assertEqual(asked, ["https://itunes.apple.com/lookup?id=123456789&country=br"])
+        self.assertIn("Preço: Grátis", text)
+        self.assertNotIn("a@b.com", text)
+        self.assertNotIn("\x1b", text)
+        for bad in ("abc", "123456&x=1"):
+            with self.assertRaises(ValueError):
+                appstore.app_id(bad)
+        with self.assertRaises(ValueError):
+            appstore.report("123456789", get=lambda url: b'{"results": []}')
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
