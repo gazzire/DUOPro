@@ -49,6 +49,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - `--can` diz o que um programa Windows, .NET, Java ou Android é capaz de fazer (rede, arquivos, chaves, câmera...) e qual código chama.
 - Lê programas de iPhone e Mac (Mach-O, universais, IPA): bibliotecas, funções importadas, capacidades, sistema mínimo e permissões.
 - `--rule` põe na ficha uma regra que o original segue.
+- `--data` anota o que o original guarda (o campo, nunca valores reais).
 - `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz.
 - `--network` lê uma captura de rede salva (.pcap, .pcapng): quem conversou com quem e quais sites (DNS, nomes HTTPS), pedidos web sem proteção e aviso quando uma senha trafega sem proteção (nunca mostrada).
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.
