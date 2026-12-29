@@ -65,6 +65,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--apps <words>` lists similar App Store apps with price and rating.
 - `--complaints <app number>` lists recent low-rated App Store reviews, without reviewer names.
 - `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does.
+- `--review` checks source code by fixed rules (exposed keys, SQL injection, XSS, dangerous calls); `--changes [BASE]` looks only at changed lines. Rules do not find logic mistakes: the [skill](skills/duopro/SKILL.md) has the assistant read the code too.
 - `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom and which sites (DNS, HTTPS names), unprotected web requests and a warning when a password travels unprotected (never shown).
 - `--map` groups the catalog by function and says what DUOPro already does in each.
 - `--rules my.json` applies your own patterns: `{"label": "regex"}`.
