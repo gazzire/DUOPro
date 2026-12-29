@@ -10,8 +10,9 @@ from .core import analyze
 
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
 GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "fluxo": "Passo a passo", "pedido": "Do meu jeito",
-          "barreira": "O que pode barrar o seu app"}
-NOTES = ("barreira",)  # warnings to decide on, not things to build
+          "barreira": "O que pode barrar o seu app",
+          "estilo": "Cores e letras do original (referência, não copiar)"}
+NOTES = ("barreira", "estilo")  # warnings to decide on, not things to build
 
 
 PERSONAL = (
@@ -72,7 +73,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), flows=(), screens=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -99,6 +100,7 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), wher
         if not parts:
             raise ValueError(f"use NAME: step > step, not {flow!r}")
         new += add(sheet, "fluxo", f"{name.strip()}: " + " ".join(f"{i}) {s}" for i, s in enumerate(parts, 1)), where)
+    new += sum(add(sheet, "estilo", text, where) for text in styles)
     save(folder, sheet)
     return sheet, new
 
@@ -137,6 +139,12 @@ def score(folder, changes=()):
     return to_text(sheet)
 
 
+def swatches(item):
+    """A small square for each color written as #rrggbb or #rgb."""
+    colors = re.findall(r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", item["text"])
+    return "".join(f'<span style="display:inline-block;width:1em;height:1em;border:1px solid #999;background:{c}"></span> ' for c in colors)
+
+
 def to_html(sheet):
     """The sheet as one page to read and decide on. Nothing is loaded from outside."""
     mark_of = {"feito": "&#10003;", "parcial": "&#8776;", "falta": "&#9675;"}
@@ -152,7 +160,7 @@ def to_html(sheet):
             parts.append(f"<h2>{esc(title)}</h2><ul>")
             for i in items:
                 where = f" <small>visto em: {esc(i['seen'])}</small>" if i.get("seen") else ""
-                parts.append(f"<li>{mark_of[i['state']]} {i['id']}. {esc(i['text'])}{where}</li>")
+                parts.append(f"<li>{mark_of[i['state']]} {i['id']}. {swatches(i) if group == 'estilo' else ''}{esc(i['text'])}{where}</li>")
             parts.append("</ul>")
     return "\n".join(parts)
 
