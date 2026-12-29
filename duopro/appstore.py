@@ -1,4 +1,5 @@
-"""Public page data of an App Store app, from Apple's own free lookup. Only the app number and country are sent."""
+"""Public store data of an app (App Store and Google Play). Only the app number or name and the country are sent."""
+import html
 import json
 import re
 from urllib.request import Request, urlopen
@@ -50,5 +51,50 @@ def report(text, country="br", get=fetch):
     for title, key in (("Descrição (texto do dono, só para estudar)", "description"), ("Novidades", "releaseNotes")):
         if app.get(key):
             lines += ["", f"## {title}", clean(app[key])]
+    lines += ["", "Não copiar nome, textos, imagens nem marca."]
+    return "\n".join(lines)
+
+
+def play_id(text):
+    """A package name (com.example.app) or a play.google.com address."""
+    text = str(text).strip()
+    name = r"[A-Za-z]\w*(?:\.[A-Za-z]\w*)+"
+    match = re.fullmatch(name, text) or re.search(rf"play\.google\.com/store/apps/details\?(?:[^#]*&)?id=({name})", text)
+    if not match:
+        raise ValueError(f"use the package name or its play.google.com address, not {text!r}")
+    return match.group(match.lastindex or 0)
+
+
+def play_report(text, country="br", get=fetch):
+    """Reads the structured data Google Play publishes on the app page."""
+    if not re.fullmatch(r"[a-z]{2}", country):
+        raise ValueError("country is two letters, e.g. br")
+    package = play_id(text)
+    address = f"https://play.google.com/store/apps/details?id={package}"
+    language = "pt-BR" if country == "br" else "en"
+    page = get(f"{address}&hl={language}&gl={country.upper()}").decode("utf-8", "replace")
+    app = None
+    for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+        data = json.loads(block)
+        if isinstance(data, dict) and data.get("@type") == "SoftwareApplication":
+            app = data
+    if not app:
+        raise ValueError("Google Play page without app data (not found or page changed)")
+    rating = app.get("aggregateRating") or {}
+    offer = (app.get("offers") or [{}])[0]
+    price = None
+    if offer.get("price") is not None:
+        price = "Grátis" if str(offer["price"]) == "0" else f"{offer.get('priceCurrency', '')} {offer['price']}".strip()
+    score = rating.get("ratingValue")
+    lines = [f"# {clean(app.get('name', '?'), 200)}", ""]
+    for label, value in (("Feito por", (app.get("author") or {}).get("name")), ("Categoria", app.get("applicationCategory")),
+                         ("Preço", price),
+                         ("Nota", f"{float(score):.1f} ({rating.get('ratingCount', 0)} avaliações)" if score else None),
+                         ("Classificação", app.get("contentRating"))):
+        if value:
+            lines.append(f"- {label}: {clean(value, 300)}")
+    lines.append(f"- Página: {address}")
+    if app.get("description"):
+        lines += ["", "## Descrição (texto do dono, só para estudar)", clean(html.unescape(str(app["description"])))]
     lines += ["", "Não copiar nome, textos, imagens nem marca."]
     return "\n".join(lines)

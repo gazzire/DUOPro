@@ -61,6 +61,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--check` writes one thing to test for each item of the sheet.
 - `--guide` writes the order to build the new app.
 - `--appstore <number or address>` shows the public data of an App Store app (goes online; only the number and country are sent).
+- `--playstore <package or address>` shows the public data of a Google Play app.
 - `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does.
 - `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom and which sites (DNS, HTTPS names), unprotected web requests and a warning when a password travels unprotected (never shown).
 - `--map` groups the catalog by function and says what DUOPro already does in each.

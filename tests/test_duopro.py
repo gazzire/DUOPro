@@ -463,6 +463,25 @@ class CloneSheet(unittest.TestCase):
         with self.assertRaises(ValueError):
             appstore.report("123456789", get=lambda url: b'{"results": []}')
 
+    def test_playstore_reads_the_published_data(self):
+        from duopro import appstore
+        asked = []
+        data = {"@type": "SoftwareApplication", "name": "Lista", "offers": [{"price": "0"}],
+                "aggregateRating": {"ratingValue": "4.25", "ratingCount": "10"}, "description": "a &amp; b"}
+
+        def get(url):
+            asked.append(url)
+            return f'<script type="application/ld+json" nonce="x">{json.dumps(data)}</script>'.encode()
+
+        text = appstore.play_report("https://play.google.com/store/apps/details?id=com.exemplo.lista&utm=1", get=get)
+        self.assertEqual(asked, ["https://play.google.com/store/apps/details?id=com.exemplo.lista&hl=pt-BR&gl=BR"])
+        for part in ("# Lista", "Preço: Grátis", "(10 avaliações)", "a & b", "details?id=com.exemplo.lista"):
+            self.assertIn(part, text)
+        with self.assertRaises(ValueError):
+            appstore.play_id("x; rm")
+        with self.assertRaises(ValueError):
+            appstore.play_report("com.exemplo.lista", get=lambda url: b"<html></html>")
+
     def test_wishes_have_their_own_group(self):
         from duopro import clone
         with tempfile.TemporaryDirectory() as folder:
