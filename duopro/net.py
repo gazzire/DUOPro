@@ -117,8 +117,70 @@ def summary(path):
     return f"{total} packets, {size} bytes"
 
 
+def clean(text, limit=200):
+    """Text from the capture, safe to print."""
+    return "".join(c if c.isprintable() else "?" for c in text)[:limit]
+
+
+def dns_names(payload):
+    """Names asked in a DNS message."""
+    if len(payload) < 17:
+        return []
+    count, at, names = struct.unpack_from(">H", payload, 4)[0], 12, []
+    for _ in range(min(count, 16)):
+        labels = []
+        while at < len(payload) and 0 < payload[at] < 64:
+            labels.append(payload[at + 1:at + 1 + payload[at]].decode("ascii", "replace"))
+            at += 1 + payload[at]
+        if at >= len(payload) or payload[at]:
+            break
+        at += 5
+        if labels:
+            names.append(".".join(labels))
+    return names
+
+
+def tls_name(payload):
+    """Site name sent in the clear at the start of an HTTPS connection (SNI)."""
+    try:
+        if payload[0] != 22 or payload[5] != 1:
+            return None
+        at = 43
+        at += 1 + payload[at]
+        at += 2 + struct.unpack_from(">H", payload, at)[0]
+        at += 1 + payload[at]
+        end = at + 2 + struct.unpack_from(">H", payload, at)[0]
+        at += 2
+        while at + 4 <= min(end, len(payload)):
+            kind, size = struct.unpack_from(">HH", payload, at)
+            if kind == 0:
+                length = struct.unpack_from(">H", payload, at + 7)[0]
+                return payload[at + 9:at + 9 + length].decode("ascii", "replace") or None
+            at += 4 + size
+    except (IndexError, struct.error):
+        return None
+    return None
+
+
+def sites(path):
+    """{name: how it was seen} from DNS questions and HTTPS greetings."""
+    found = {}
+    for proto, _, sport, _, dport, payload in segments(path):
+        if proto == "UDP" and (dport in (53, 5353)):
+            for name in dns_names(payload):
+                found.setdefault(clean(name.lower()), set()).add("DNS")
+        elif proto == "TCP":
+            name = tls_name(payload)
+            if name:
+                found.setdefault(clean(name.lower()), set()).add("HTTPS")
+    return {name: sorted(how) for name, how in sorted(found.items())}
+
+
 def report(path, limit=40):
     lines = [summary(path), "", "Conversations (client -> server):"]
     for proto, client, server, port, count, size in conversations(path)[:limit]:
         lines.append(f"  {proto:3} {client} -> {server}:{port}   {count} packets, {size} bytes")
+    names = sites(path)
+    if names:
+        lines += ["", "Sites looked up or visited:"] + [f"  {name}  ({', '.join(how)})" for name, how in list(names.items())[:limit]]
     return "\n".join(lines)

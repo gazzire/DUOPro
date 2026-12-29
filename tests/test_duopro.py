@@ -404,6 +404,17 @@ class Network(unittest.TestCase):
         talks = self.read(pcap(frame(50000, 443, b"ab"), frame(443, 50000, b"cde", **back)), net.conversations)
         self.assertEqual(talks, [("TCP", "10.0.0.2", "93.184.216.34", 443, 2, 5)])
 
+    def test_sites_from_dns_and_https(self):
+        from duopro import net
+        question = struct.pack(">6H", 1, 0x100, 1, 0, 0, 0) + b"\x07example\x03com\0" + struct.pack(">HH", 1, 1)
+        name = b"loja.example.org"
+        sni = struct.pack(">HHHBH", 0, len(name) + 5, len(name) + 3, 0, len(name)) + name
+        hello = b"\x03\x03" + b"\0" * 32 + b"\0" + struct.pack(">HH", 2, 0x1301) + b"\x01\0" + struct.pack(">H", len(sni)) + sni
+        hello = b"\x01" + len(hello).to_bytes(3, "big") + hello
+        record = b"\x16\x03\x01" + struct.pack(">H", len(hello)) + hello
+        found = self.read(pcap(frame(50000, 53, question, proto=17), frame(50001, 443, record)), net.sites)
+        self.assertEqual(found, {"example.com": ["DNS"], "loja.example.org": ["HTTPS"]})
+
     def test_classic_capture(self):
         from duopro import net
         self.assertEqual(self.read(pcap(b"x" * 60, b"y" * 40), net.summary), "2 packets, 100 bytes")

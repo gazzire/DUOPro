@@ -50,7 +50,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--can` says what a Windows, .NET, Java or Android program is able to do (network, files, keys, camera...) and which code calls it.
 - Reads iPhone and Mac programs (Mach-O, universal binaries, IPA): libraries, imports, abilities, minimum system and permissions.
 - `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does.
-- `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom.
+- `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom and which sites (DNS, HTTPS names).
 - `--map` groups the catalog by function and says what DUOPro already does in each.
 - `--rules my.json` applies your own patterns: `{"label": "regex"}`.
 - `--deep` also runs Detect It Easy, capa, FLOSS, rabin2 or ILSpy when already installed.
