@@ -58,6 +58,7 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - `--flow` anota uma tarefa passo a passo.
 - `--style` anota cores e letras como referência (não para copiar).
 - `--check` escreve um teste a fazer para cada item da ficha.
+- `--guide` escreve a ordem para construir o app novo.
 - `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz.
 - `--network` lê uma captura de rede salva (.pcap, .pcapng): quem conversou com quem e quais sites (DNS, nomes HTTPS), pedidos web sem proteção e aviso quando uma senha trafega sem proteção (nunca mostrada).
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.
