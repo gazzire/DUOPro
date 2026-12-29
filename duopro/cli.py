@@ -49,6 +49,7 @@ def main(argv=None):
     parser.add_argument("--country", default="br", help="with --appstore: store country (default: br)")
     parser.add_argument("--playstore", metavar="PACKAGE", help="public data of a Google Play app (package or address); goes online")
     parser.add_argument("--apps", metavar="WORDS", help="search similar apps in the App Store; goes online")
+    parser.add_argument("--complaints", metavar="ID", help="recent low-rated App Store reviews of an app; goes online")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -73,6 +74,13 @@ def main(argv=None):
     if args.apps:
         try:
             print(appstore.search(args.apps, args.country))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.complaints:
+        try:
+            print(appstore.complaints(args.complaints, args.country))
         except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

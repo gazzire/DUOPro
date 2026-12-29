@@ -115,3 +115,24 @@ def search(words, country="br", get=fetch):
     if not found:
         lines.append("Nenhum encontrado.")
     return "\n".join(lines)
+
+
+def complaints(text, country="br", get=fetch):
+    """Recent low-rated App Store reviews: what the new app can do better. Reviewer names are left out."""
+    if not re.fullmatch(r"[a-z]{2}", country):
+        raise ValueError("country is two letters, e.g. br")
+    url = f"https://itunes.apple.com/{country}/rss/customerreviews/page=1/id={app_id(text)}/sortby=mostrecent/json"
+    entries = json.loads(get(url)).get("feed", {}).get("entry") or []
+    if isinstance(entries, dict):
+        entries = [entries]
+    field = lambda entry, key: str((entry.get(key) or {}).get("label", ""))
+    rated = [e for e in entries if field(e, "im:rating")]
+    bad = [e for e in rated if field(e, "im:rating") in ("1", "2", "3")]
+    lines = [f"# Reclamações recentes ({len(bad)} de {len(rated)} comentários com nota até 3)", "",
+             "Texto de outras pessoas, só para estudar.", ""]
+    for entry in bad[:15]:
+        said = " ".join(clean(field(entry, "title") + ". " + field(entry, "content"), 300).split())
+        lines.append(f"- nota {field(entry, 'im:rating')}: {said}")
+    if not rated:
+        lines.append("A Apple não devolveu comentários para este app.")
+    return "\n".join(lines)
