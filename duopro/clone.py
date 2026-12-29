@@ -165,6 +165,22 @@ def to_html(sheet):
     return "\n".join(parts)
 
 
+CHECKED = ("faz", "regra", "fluxo", "tela", "pedido")
+
+
+def checklist(folder):
+    """One thing to try in the new app for each item of the sheet."""
+    sheet = load(folder)
+    lines = ["# Conferência do clone", "", "Só marque depois de testar no app novo."]
+    for group_, title in GROUPS.items():
+        items = [i for i in sheet["items"] if i["group"] == group_ and group_ in CHECKED]
+        if items:
+            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else ' '}] {i['id']}. Testar: {i['text']}" for i in items]
+    path = Path(folder) / "CONFERENCIA.md"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 def report(folder):
     path = Path(folder) / "RELATORIO.html"
     path.write_text(to_html(load(folder)), encoding="utf-8")

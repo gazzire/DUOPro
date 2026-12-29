@@ -58,6 +58,7 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--screen` records each screen and its states (empty, error, loading).
 - `--flow` records a task step by step.
 - `--style` notes colors and letters as reference (not to be copied).
+- `--check` writes one thing to test for each item of the sheet.
 - `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does.
 - `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom and which sites (DNS, HTTPS names), unprotected web requests and a warning when a password travels unprotected (never shown).
 - `--map` groups the catalog by function and says what DUOPro already does in each.
