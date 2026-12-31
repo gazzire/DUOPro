@@ -30,6 +30,13 @@ class Idea(unittest.TestCase):
             with self.assertRaises(ValueError):
                 clone.create(folder, choices=["SQLite"])
 
+    def test_ready_only_when_everything_is_decided(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, functions=["somar"])
+            self.assertEqual(len(clone.missing(folder)), 3)
+            clone.create(folder, tests=["1: mostra 5"], out=["login"], choices=["SQLite | um usuário só"])
+            self.assertEqual(clone.missing(folder), [])
+
 
 if __name__ == "__main__":
     unittest.main()

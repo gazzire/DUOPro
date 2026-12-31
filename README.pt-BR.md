@@ -130,3 +130,5 @@ Registre cada escolha técnica com o motivo:
 ```powershell
 duopro --clone meu-app --choice "SQLite | um usuário só"
 ```
+
+`duopro --ready meu-app` lista o que ainda falta decidir antes de programar.
