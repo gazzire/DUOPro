@@ -24,6 +24,10 @@ class WatchTest(unittest.TestCase):
             self.assertEqual(result, [("mudou", "preço", "Plano mensal: R$ 49,90", "Plano mensal: R$ 59,90"), ("entrou", "texto", "", "Boleto")])
             self.assertEqual(watch.watch(str(page), store), ("2026-12-08", []))
 
+    def test_forum_counters(self):
+        a, b = [["td", "82 points by ana 34 minutes ago | 1 comment"]], [["td", "100 points by ana 38 minutes ago | 19 comments"]]
+        self.assertEqual(watch.changes(a, b), [])
+
     def test_moved_line_is_not_a_change(self):
         a = [["p", "um"], ["p", "dois"], ["p", "três"]]
         self.assertEqual(watch.changes(a, [a[2], a[0], a[1]]), [])

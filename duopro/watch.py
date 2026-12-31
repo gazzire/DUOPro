@@ -23,7 +23,7 @@ MOVING = [re.compile(p, re.IGNORECASE) for p in (
     r"\b\d{1,2}:\d{2}(?::\d{2})?\b",
     r"\bhá\s+\d+\s+\w+",
     r"\b\d+\s+\w+\s+(?:ago|atrás)\b",
-    r"\b\d[\d.,]*\s*(?:mil|k|m)?\s+(?:visualizações|views|curtidas|likes|comentários|comments|seguidores|followers|downloads|usos|acessos|compartilhamentos|shares|stars|estrelas)\b",
+    r"\b\d[\d.,]*\s*(?:mil|k|m)?\s+(?:visualizações|views|curtidas|likes|comentários?|comments?|points?|seguidores|followers|downloads|usos|acessos|compartilhamentos|shares|stars|estrelas)\b",
     r"(?:©|copyright)\s*\d{4}(?:\s*-\s*\d{4})?",
 )]
 PRICE = re.compile(r"(?:R\$|US\$|\$|€|£)\s?\d")
