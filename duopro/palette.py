@@ -10,7 +10,7 @@ from . import web
 SKIP = {".git", "node_modules", "dist", "build", "vendor", "venv", ".venv", "__pycache__", "target", "out"}
 FILES = {".css", ".scss", ".less", ".html", ".htm", ".vue", ".svelte", ".jsx", ".tsx"}
 LIMIT = 1_000_000
-HEX = re.compile(r"(?<![\w&])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\w-])")
+HEX = re.compile(r"(?<![\w&])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\w-]|\s*\{)")
 RGB = re.compile(r"\brgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})")
 VARIABLE = re.compile(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6}|rgba?\([^)]*\))")
 FONT = re.compile(r"font-family\s*:\s*([^;{}<>]+)", re.IGNORECASE)
