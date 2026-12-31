@@ -13,6 +13,15 @@ class Idea(unittest.TestCase):
             self.assertIn("Ideia: lista de compras", clone.to_text(clone.load(folder)))
             self.assertIn("Fica de fora", clone.to_text(sheet))
 
+    def test_acceptance_tests(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clone.create(folder, functions=["somar"], tests=["1: dado 2 e 3, mostra 5"])
+            self.assertIn("aceite: dado 2 e 3", clone.to_text(clone.load(folder)))
+            self.assertIn("  - dado 2 e 3", clone.checklist(folder).read_text(encoding="utf-8"))
+            for bad in ("9: nada", "1:", "somar"):
+                with self.assertRaises(ValueError):
+                    clone.create(folder, tests=[bad])
+
 
 if __name__ == "__main__":
     unittest.main()

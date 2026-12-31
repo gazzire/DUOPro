@@ -119,3 +119,9 @@ duopro --clone my-app --idea "shopping list" --function "add up the total" --out
 ```
 
 The same sheet without an original: what goes in and what stays out, before any code.
+
+Say how you will know each item is done, by its number:
+
+```powershell
+duopro --clone my-app --accept "1: with 2 and 3 items, shows 5"
+```

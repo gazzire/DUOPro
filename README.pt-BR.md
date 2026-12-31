@@ -118,3 +118,9 @@ duopro --clone meu-app --idea "lista de compras" --function "somar o total" --ou
 ```
 
 A mesma ficha sem um original: o que entra e o que fica de fora, antes de programar.
+
+Diga como saber que cada item ficou pronto, pelo número dele:
+
+```powershell
+duopro --clone meu-app --accept "1: com 2 e 3 itens, mostra 5"
+```
