@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, appstore, blocks, catalog, clone, deep, ghidra, java, hunt, judge, links, net, palette, render, review, roadmap, signatures, watch
+from . import __version__, abilities, alexandria, appstore, blocks, catalog, clone, deep, ghidra, java, hunt, judge, links, net, palette, render, review, roadmap, signatures, watch, who
 from .core import analyze
 
 
@@ -58,6 +58,7 @@ def main(argv=None):
     parser.add_argument("--review", action="store_true", help="review the source code of a folder or file (Portuguese)")
     parser.add_argument("--changes", nargs="?", const="HEAD", metavar="BASE", help="with --review: only lines changed since BASE (default: last commit)")
     parser.add_argument("--links", action="store_true", help="who imports whom in a project folder: most used files, circles and unused ones (Portuguese)")
+    parser.add_argument("--who", metavar="NAME", help="where a function or class is defined and who uses it, in a project folder (Portuguese)")
     parser.add_argument("--colors", action="store_true", help="colors and fonts of a site or folder, as reference (Portuguese); a site goes online")
     parser.add_argument("--blocks", action="store_true", help="structure of a web page or saved .html (Portuguese); --html FILE writes your own skeleton")
     parser.add_argument("--watch", metavar="FOLDER", help="keep a copy of a page in FOLDER and say what really changed since then (Portuguese)")
@@ -106,6 +107,13 @@ def main(argv=None):
     if args.links:
         try:
             print(links.to_text(*links.of(args.target or ".")))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.who:
+        try:
+            print(who.to_text(args.who, *who.of(args.target or ".", args.who)))
         except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
