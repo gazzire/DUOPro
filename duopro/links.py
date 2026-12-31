@@ -10,7 +10,7 @@ COPIES = re.compile(r"(?i)backup|copia|copias|site-packages|\.min\.")
 JS = (".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".vue")
 IMPORTED = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'](\.{1,2}/[^"'?#]*)""")
 SOURCE = re.compile(r"""<script\b[^>]*\bsrc\s*=\s*["']([^"'?#:]+)""", re.IGNORECASE)
-STARTS = re.compile(r"(^|/)(__init__|__main__|setup|conftest|main|index|app|run|server|cli|manage|install)\.\w+$|(^|/)(tests?|scripts?)/|(^|/)test_|[._](test|spec|config)\.")
+STARTS = re.compile(r"(^|/)(__init__|__main__|setup|conftest|main|index|app|run|server|cli|manage|install)\.\w+$|(^|/)(tests?|scripts?)/|(^|/)(test|testar)_|[._](test|spec|config)\.")
 MAIN = re.compile(r"""^if __name__ == ["']__main__["']""", re.MULTILINE)
 LIMIT = 1_000_000
 
@@ -22,7 +22,7 @@ def read(root):
         if any(n.endswith(".dist-info") for n in names):  # libraries of others, copied in
             names[:] = []
             continue
-        names[:] = sorted(n for n in names if n not in SKIP and not COPIES.search(n))
+        names[:] = sorted(n for n in names if n not in SKIP and not n.startswith(".") and not COPIES.search(n))
         for filename in sorted(filenames):
             path = Path(folder) / filename
             if path.suffix.lower() not in (".py", ".html", *JS) or path.is_symlink() or COPIES.search(filename):
