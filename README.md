@@ -111,3 +111,11 @@ Use it on software and sites you are allowed to study. It is not a tool for brea
 ## License
 
 MIT
+
+## Start from your own idea
+
+```powershell
+duopro --clone my-app --idea "shopping list" --function "add up the total" --out "login"
+```
+
+The same sheet without an original: what goes in and what stays out, before any code.
