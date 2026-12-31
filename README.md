@@ -158,6 +158,14 @@ python -m duopro https://example.com --watch copies
 
 The first run keeps the visible text of the page; later runs list only what really changed (prices, titles, text), ignoring dates and counters. Blocked or empty pages are refused. The report is in Portuguese.
 
+## Who calls a function
+
+```powershell
+python -m duopro C:\path\to\project --who total
+```
+
+Shows where a function or class is defined and who uses it, in Python, JavaScript and pages. It matches by name. The report is in Portuguese.
+
 ## Colors and fonts
 
 ```powershell

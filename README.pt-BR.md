@@ -164,3 +164,11 @@ python -m duopro https://example.com --watch copias
 ```
 
 Na primeira vez guarda o texto visível da página; depois mostra só o que mudou de verdade (preços, títulos, texto), sem datas e contadores. Página bloqueada ou vazia é recusada.
+
+## Quem chama uma função
+
+```powershell
+python -m duopro C:\pasta\do\projeto --who total
+```
+
+Mostra onde uma função ou classe é definida e quem a usa, em Python, JavaScript e páginas. Casa pelo nome.
