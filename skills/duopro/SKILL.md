@@ -62,3 +62,7 @@ Then write an original version of the feature. Do not copy code from the target.
 2. Um teste de aceite por item: `--accept "ID: dado ..., quando ..., então ..."`.
 3. Cada escolha técnica com o motivo: `--choice "escolha | porque"`.
 4. Só programe quando `--ready <pasta>` disser que pode e a pessoa der o ok.
+
+## Antes de mexer num projeto grande
+
+`python -m duopro <pasta> --links` mostra os arquivos mais usados, os círculos de import e os que ninguém importa. Confira antes de dizer que um arquivo pode sair.

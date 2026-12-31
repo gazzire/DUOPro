@@ -132,3 +132,11 @@ duopro --clone meu-app --choice "SQLite | um usuário só"
 ```
 
 `duopro --ready meu-app` lista o que ainda falta decidir antes de programar.
+
+## Quem usa quem
+
+```powershell
+python -m duopro C:\path\to\project --links
+```
+
+Lê os import de Python e JavaScript de uma pasta: os arquivos mais usados, os que se importam em círculo e os que ninguém importa. Nada é executado.

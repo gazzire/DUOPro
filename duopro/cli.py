@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, appstore, catalog, clone, deep, ghidra, java, hunt, judge, net, render, review, roadmap, signatures
+from . import __version__, abilities, alexandria, appstore, catalog, clone, deep, ghidra, java, hunt, judge, links, net, render, review, roadmap, signatures
 from .core import analyze
 
 
@@ -57,6 +57,7 @@ def main(argv=None):
     parser.add_argument("--complaints", metavar="ID", help="recent low-rated App Store reviews of an app; goes online")
     parser.add_argument("--review", action="store_true", help="review the source code of a folder or file (Portuguese)")
     parser.add_argument("--changes", nargs="?", const="HEAD", metavar="BASE", help="with --review: only lines changed since BASE (default: last commit)")
+    parser.add_argument("--links", action="store_true", help="who imports whom in a project folder: most used files, circles and unused ones (Portuguese)")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -95,6 +96,13 @@ def main(argv=None):
     if args.review:
         try:
             print(review.to_text(*review.review(args.target or ".", args.changes)))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.links:
+        try:
+            print(links.to_text(*links.of(args.target or ".")))
         except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
