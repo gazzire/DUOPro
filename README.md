@@ -131,3 +131,5 @@ Record each technical choice with its reason:
 ```powershell
 duopro --clone my-app --choice "SQLite | single user"
 ```
+
+`duopro --ready my-app` lists what is still undecided before writing code.

@@ -47,6 +47,7 @@ def main(argv=None):
     parser.add_argument("--style", action="append", default=[], metavar="TEXT", help="with --clone: a color or letter seen, e.g. background #ffffff (repeatable)")
     parser.add_argument("--check", metavar="FOLDER", help="write what to test in the new app (CONFERENCIA.md in FOLDER)")
     parser.add_argument("--guide", metavar="FOLDER", help="write the order to build the new app (GUIA.md in FOLDER)")
+    parser.add_argument("--ready", metavar="FOLDER", help="what is still undecided before writing code")
     parser.add_argument("--score", metavar="FOLDER", help="how much of the sheet the new app already does")
     parser.add_argument("--mark", action="append", default=[], metavar="ID=STATE", help="with --score: 3=feito, 4,5=parcial or falta")
     parser.add_argument("--appstore", metavar="ID", help="public data of an App Store app (number or address); goes online")
@@ -112,6 +113,14 @@ def main(argv=None):
             print(f"duopro: {error}", file=sys.stderr)
             return 1
         return 0
+    if args.ready:
+        try:
+            lacks = clone.missing(args.ready)
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        print("\n".join(["Falta decidir:"] + [f"- {item}" for item in lacks]) if lacks else "Pode programar.")
+        return 1 if lacks else 0
     if args.check:
         try:
             print(clone.checklist(args.check))

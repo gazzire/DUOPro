@@ -189,6 +189,23 @@ def to_html(sheet):
     return "\n".join(parts)
 
 
+def missing(folder):
+    """What is still undecided before writing code."""
+    sheet = load(folder)
+    groups = {i["group"] for i in sheet["items"]}
+    lacks = []
+    if not goals(sheet):
+        lacks.append("Nenhum item para construir (--function ou --want).")
+    untested = [str(i["id"]) for i in goals(sheet) if not i.get("tests")]
+    if untested:
+        lacks.append(f"Sem teste de aceite (--accept): itens {', '.join(untested)}.")
+    if "fora" not in groups:
+        lacks.append("Nada dito sobre o que fica de fora (--out).")
+    if "escolha" not in groups:
+        lacks.append("Nenhuma escolha técnica registrada (--choice).")
+    return lacks
+
+
 CHECKED = ("faz", "regra", "fluxo", "tela", "pedido")
 
 
