@@ -140,3 +140,11 @@ python -m duopro C:\path\to\project --links
 ```
 
 Lê os import de Python e JavaScript de uma pasta: os arquivos mais usados, os que se importam em círculo e os que ninguém importa. Nada é executado.
+
+## Cores e fontes
+
+```powershell
+python -m duopro https://example.com --colors
+```
+
+Cores, variáveis de cor e fontes de um site (a página e as folhas de estilo) ou de uma pasta, com as linhas `--style` prontas para a ficha do clone. Sirva-se como referência, sem copiar marca.

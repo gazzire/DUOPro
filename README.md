@@ -141,3 +141,11 @@ python -m duopro C:\path\to\project --links
 ```
 
 Reads the Python and JavaScript imports of a folder: the most used files, files that import each other in a circle, and files nobody imports. Nothing is run. The report is in Portuguese.
+
+## Colors and fonts
+
+```powershell
+python -m duopro https://example.com --colors
+```
+
+Colors, color variables and fonts of a site (its page and style sheets) or of a folder, with ready `--style` lines for the clone sheet. Use them as reference, not to copy a brand.
