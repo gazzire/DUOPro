@@ -148,3 +148,11 @@ python -m duopro https://example.com --colors
 ```
 
 Cores, variáveis de cor e fontes de um site (a página e as folhas de estilo) ou de uma pasta, com as linhas `--style` prontas para a ficha do clone. Sirva-se como referência, sem copiar marca.
+
+## Blocos da página
+
+```powershell
+python -m duopro https://example.com --blocks --html esqueleto.html
+```
+
+Lista a estrutura de uma página (topo, menu, destaque, cartões, rodapé) e grava um esqueleto seu, sem texto, imagem ou nome de classe do original.
