@@ -110,3 +110,11 @@ Use em programas e sites que você tem permissão para estudar. Não serve para 
 ## Licença
 
 MIT
+
+## Partir de uma ideia sua
+
+```powershell
+duopro --clone meu-app --idea "lista de compras" --function "somar o total" --out "login"
+```
+
+A mesma ficha sem um original: o que entra e o que fica de fora, antes de programar.

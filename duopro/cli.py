@@ -35,6 +35,8 @@ def main(argv=None):
     parser.add_argument("--function", action="append", default=[], metavar="TEXT", help="with --clone: a function seen in the original (repeatable)")
     parser.add_argument("--rule", action="append", default=[], metavar="TEXT", help="with --clone: a rule the original follows, e.g. it asks before deleting (repeatable)")
     parser.add_argument("--data", action="append", default=[], metavar="TEXT", help="with --clone: something the original stores, e.g. price of each product (repeatable)")
+    parser.add_argument("--idea", metavar="TEXT", help="with --clone: your own idea, when there is no original")
+    parser.add_argument("--out", action="append", default=[], metavar="TEXT", help="with --clone: what stays out of this version (repeatable)")
     parser.add_argument("--seen", metavar="WHERE", help="with --clone: where the items of this call were seen (screen or page)")
     parser.add_argument("--report", metavar="FOLDER", help="write the sheet of FOLDER as one page (RELATORIO.html)")
     parser.add_argument("--barrier", action="append", default=[], metavar="TEXT", help="with --clone: what may block the new app: approval, law, brand (repeatable)")
@@ -131,7 +133,7 @@ def main(argv=None):
         return 0
     if args.clone:
         try:
-            sheet, new = clone.create(args.clone, args.target, args.function, args.want, args.rule, args.data, args.seen, args.barrier, styles=args.style, flows=args.flow, screens=args.screen)
+            sheet, new = clone.create(args.clone, args.target, args.function, args.want, args.rule, args.data, args.seen, args.barrier, styles=args.style, flows=args.flow, screens=args.screen, idea=args.idea, out=args.out)
         except (OSError, ValueError, zipfile.BadZipFile) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

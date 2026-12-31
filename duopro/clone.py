@@ -10,9 +10,10 @@ from .core import analyze
 
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
 GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "fluxo": "Passo a passo", "pedido": "Do meu jeito",
+          "fora": "Fica de fora desta versão",
           "barreira": "O que pode barrar o seu app",
           "estilo": "Cores e letras do original (referência, não copiar)"}
-NOTES = ("barreira", "estilo")  # warnings to decide on, not things to build
+NOTES = ("barreira", "estilo", "fora")  # warnings to decide on, not things to build
 
 
 PERSONAL = (
@@ -73,13 +74,16 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=(), idea=None, out=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
     except ValueError:
         sheet = {"originals": [], "items": [], "rounds": []}
     new = 0
+    if idea:
+        sheet["idea"] = private(" ".join(idea.split()))
+    new += sum(add(sheet, "fora", text) for text in out)
     if target:
         name = Path(target).name or target
         if name not in sheet["originals"]:
@@ -212,6 +216,8 @@ def report(folder):
 
 def to_text(sheet):
     lines = ["# Ficha do clone", "", "Original: " + (", ".join(sheet["originals"]) or "nenhum")]
+    if sheet.get("idea"):
+        lines.append("Ideia: " + sheet["idea"])
     done = sum(i["state"] == "feito" for i in goals(sheet))
     lines.append(f"Placar: {done} de {len(goals(sheet))} feitos ({percent(sheet)}%)")
     if sheet["rounds"]:
