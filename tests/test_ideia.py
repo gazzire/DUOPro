@@ -22,6 +22,14 @@ class Idea(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     clone.create(folder, tests=[bad])
 
+    def test_choice_needs_a_reason(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, _ = clone.create(folder, choices=["SQLite | um usuário só"])
+            self.assertIn("SQLite, porque um usuário só", clone.to_text(sheet))
+            self.assertEqual(clone.goals(sheet), [])
+            with self.assertRaises(ValueError):
+                clone.create(folder, choices=["SQLite"])
+
 
 if __name__ == "__main__":
     unittest.main()
