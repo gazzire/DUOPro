@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 from . import __version__, abilities, alexandria, appstore, catalog, clone, deep, ghidra, java, hunt, judge, links, net, palette, render, review, roadmap, signatures
+from .draft import write as draft_skill
 from .core import analyze
 
 
@@ -59,6 +60,7 @@ def main(argv=None):
     parser.add_argument("--changes", nargs="?", const="HEAD", metavar="BASE", help="with --review: only lines changed since BASE (default: last commit)")
     parser.add_argument("--links", action="store_true", help="who imports whom in a project folder: most used files, circles and unused ones (Portuguese)")
     parser.add_argument("--colors", action="store_true", help="colors and fonts of a site or folder, as reference (Portuguese); a site goes online")
+    parser.add_argument("--skill", metavar="FOLDER", help="draft a SKILL.md in FOLDER from the commands the project declares (Portuguese)")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -111,6 +113,13 @@ def main(argv=None):
     if args.colors:
         try:
             print(palette.to_text(*palette.of(args.target or ".")))
+        except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.skill:
+        try:
+            print(draft_skill(args.target or ".", args.skill))
         except (OSError, ValueError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

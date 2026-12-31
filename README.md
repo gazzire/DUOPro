@@ -149,3 +149,11 @@ python -m duopro https://example.com --colors
 ```
 
 Colors, color variables and fonts of a site (its page and style sheets) or of a folder, with ready `--style` lines for the clone sheet. Use them as reference, not to copy a brand.
+
+## Draft a skill from a project
+
+Lists the commands the code declares, their options and whether a test touches them. Nothing is run, and an existing file is never replaced.
+
+```
+python -m duopro path/to/project --skill path/to/new-skill
+```

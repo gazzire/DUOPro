@@ -148,3 +148,11 @@ python -m duopro https://example.com --colors
 ```
 
 Cores, variáveis de cor e fontes de um site (a página e as folhas de estilo) ou de uma pasta, com as linhas `--style` prontas para a ficha do clone. Sirva-se como referência, sem copiar marca.
+
+## Rascunho de habilidade a partir de um projeto
+
+Lista os comandos que o código declara, as opções e se há teste. Não executa nada e nunca troca um arquivo que já existe.
+
+```
+python -m duopro caminho/do/projeto --skill caminho/da/habilidade
+```
