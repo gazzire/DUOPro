@@ -133,3 +133,11 @@ duopro --clone my-app --choice "SQLite | single user"
 ```
 
 `duopro --ready my-app` lists what is still undecided before writing code.
+
+## Who uses whom
+
+```powershell
+python -m duopro C:\path\to\project --links
+```
+
+Reads the Python and JavaScript imports of a folder: the most used files, files that import each other in a circle, and files nobody imports. Nothing is run. The report is in Portuguese.
