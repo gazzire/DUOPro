@@ -66,3 +66,7 @@ Then write an original version of the feature. Do not copy code from the target.
 ## Antes de mexer num projeto grande
 
 `python -m duopro <pasta> --links` mostra os arquivos mais usados, os círculos de import e os que ninguém importa. Confira antes de dizer que um arquivo pode sair.
+
+## Cores e fontes
+
+`python -m duopro <pasta ou endereço> --colors` lista cores, variáveis de cor e fontes, com as linhas `--style` prontas para a ficha do clone. Sirva-se como referência: o app novo não copia marca, logotipo nem texto.
