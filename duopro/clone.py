@@ -11,9 +11,10 @@ from .core import analyze
 STATES = {"falta": 0.0, "parcial": 0.5, "feito": 1.0}
 GROUPS = {"faz": "O que o original faz", "regra": "Regras", "dado": "Dados que guarda", "tela": "Telas do original", "fluxo": "Passo a passo", "pedido": "Do meu jeito",
           "fora": "Fica de fora desta versão",
+          "escolha": "Escolhas técnicas e o motivo",
           "barreira": "O que pode barrar o seu app",
           "estilo": "Cores e letras do original (referência, não copiar)"}
-NOTES = ("barreira", "estilo", "fora")  # warnings to decide on, not things to build
+NOTES = ("barreira", "estilo", "fora", "escolha")  # warnings to decide on, not things to build
 
 
 PERSONAL = (
@@ -74,7 +75,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=(), idea=None, out=(), tests=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=(), idea=None, out=(), tests=(), choices=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -84,6 +85,11 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), wher
     if idea:
         sheet["idea"] = private(" ".join(idea.split()))
     new += sum(add(sheet, "fora", text) for text in out)
+    for choice in choices:
+        what, _, why = choice.partition("|")
+        if not what.strip() or not why.strip():
+            raise ValueError(f"use CHOICE | why, not {choice!r}")
+        new += add(sheet, "escolha", f"{what.strip()}, porque {why.strip()}")
     if target:
         name = Path(target).name or target
         if name not in sheet["originals"]:

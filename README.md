@@ -125,3 +125,9 @@ Say how you will know each item is done, by its number:
 ```powershell
 duopro --clone my-app --accept "1: with 2 and 3 items, shows 5"
 ```
+
+Record each technical choice with its reason:
+
+```powershell
+duopro --clone my-app --choice "SQLite | single user"
+```

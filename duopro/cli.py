@@ -38,6 +38,7 @@ def main(argv=None):
     parser.add_argument("--idea", metavar="TEXT", help="with --clone: your own idea, when there is no original")
     parser.add_argument("--out", action="append", default=[], metavar="TEXT", help="with --clone: what stays out of this version (repeatable)")
     parser.add_argument("--accept", action="append", default=[], metavar="ID: TEST", help="with --clone: how to know an item is done (repeatable)")
+    parser.add_argument("--choice", action="append", default=[], metavar="CHOICE | WHY", help="with --clone: a technical choice and its reason (repeatable)")
     parser.add_argument("--seen", metavar="WHERE", help="with --clone: where the items of this call were seen (screen or page)")
     parser.add_argument("--report", metavar="FOLDER", help="write the sheet of FOLDER as one page (RELATORIO.html)")
     parser.add_argument("--barrier", action="append", default=[], metavar="TEXT", help="with --clone: what may block the new app: approval, law, brand (repeatable)")
@@ -134,7 +135,7 @@ def main(argv=None):
         return 0
     if args.clone:
         try:
-            sheet, new = clone.create(args.clone, args.target, args.function, args.want, args.rule, args.data, args.seen, args.barrier, styles=args.style, flows=args.flow, screens=args.screen, idea=args.idea, out=args.out, tests=args.accept)
+            sheet, new = clone.create(args.clone, args.target, args.function, args.want, args.rule, args.data, args.seen, args.barrier, styles=args.style, flows=args.flow, screens=args.screen, idea=args.idea, out=args.out, tests=args.accept, choices=args.choice)
         except (OSError, ValueError, zipfile.BadZipFile) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1

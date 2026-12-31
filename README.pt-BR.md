@@ -124,3 +124,9 @@ Diga como saber que cada item ficou pronto, pelo número dele:
 ```powershell
 duopro --clone meu-app --accept "1: com 2 e 3 itens, mostra 5"
 ```
+
+Registre cada escolha técnica com o motivo:
+
+```powershell
+duopro --clone meu-app --choice "SQLite | um usuário só"
+```
