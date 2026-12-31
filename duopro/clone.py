@@ -74,7 +74,7 @@ def seen(target):
             + [("tela", name.rsplit(".", 1)[-1]) for name in screens])
 
 
-def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=(), idea=None, out=()):
+def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), where=None, barriers=(), styles=(), flows=(), screens=(), idea=None, out=(), tests=()):
     """New sheet, or more items in the one that exists. Returns (sheet, how many were added)."""
     try:
         sheet = load(folder)
@@ -105,6 +105,8 @@ def create(folder, target=None, functions=(), wishes=(), rules=(), data=(), wher
             raise ValueError(f"use NAME: step > step, not {flow!r}")
         new += add(sheet, "fluxo", f"{name.strip()}: " + " ".join(f"{i}) {s}" for i, s in enumerate(parts, 1)), where)
     new += sum(add(sheet, "estilo", text, where) for text in styles)
+    for test in tests:  # after the items, so the same call may create and test them
+        accept(sheet, test)
     save(folder, sheet)
     return sheet, new
 
@@ -121,6 +123,18 @@ def mark(sheet, change):
     for item in sheet["items"]:
         if item["id"] in wanted:
             item["state"] = state
+
+
+def accept(sheet, text):
+    """text is "3: given X, when Y, then Z": how to know item 3 is done."""
+    number, _, test = text.partition(":")
+    test = private(" ".join(test.split()))
+    item = next((i for i in sheet["items"] if str(i["id"]) == number.strip() and i["group"] not in NOTES), None)
+    if not item or not test:
+        raise ValueError(f"use ID: how to test it, with the number of an item to build, not {text!r}")
+    tests = item.setdefault("tests", [])
+    if test not in tests:
+        tests.append(test)
 
 
 def goals(sheet):
@@ -179,7 +193,7 @@ def checklist(folder):
     for group_, title in GROUPS.items():
         items = [i for i in sheet["items"] if i["group"] == group_ and group_ in CHECKED]
         if items:
-            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else ' '}] {i['id']}. Testar: {i['text']}" for i in items]
+            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else ' '}] {i['id']}. Testar: {i['text']}" + "".join(f"\n  - {t}" for t in i.get("tests", [])) for i in items]
     path = Path(folder) / "CONFERENCIA.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -225,5 +239,5 @@ def to_text(sheet):
     for group, title in GROUPS.items():
         items = [i for i in sheet["items"] if i["group"] == group]
         if items:
-            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else '~' if i['state'] == 'parcial' else ' '}] {i['id']}. {i['text']}" + (f" (visto em: {i['seen']})" if i.get("seen") else "") for i in items]
+            lines += ["", f"## {title}"] + [f"- [{'x' if i['state'] == 'feito' else '~' if i['state'] == 'parcial' else ' '}] {i['id']}. {i['text']}" + (f" (visto em: {i['seen']})" if i.get("seen") else "") + "".join(f"\n  - aceite: {t}" for t in i.get("tests", [])) for i in items]
     return "\n".join(lines)
