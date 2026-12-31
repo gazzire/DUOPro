@@ -22,6 +22,8 @@ class LinksTest(unittest.TestCase):
         self.write("app/a.py", "from . import b\n")
         self.write("app/b.py", "from .a import x\n")
         self.write("app/old.py", "x = 1\n")
+        self.write("libs/x-1.0.dist-info/METADATA", "x")
+        self.write("libs/x/y.py", "x = 1\n")
         uses, used, loops, alone = links.of(self.root)
         self.assertEqual(loops, [["app/a.py", "app/b.py"]])
         self.assertEqual(alone, ["app/old.py"])

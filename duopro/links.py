@@ -19,6 +19,9 @@ def read(root):
     """{relative name: text} of the code and pages of the folder."""
     found = {}
     for folder, names, filenames in os.walk(root):
+        if any(n.endswith(".dist-info") for n in names):  # libraries of others, copied in
+            names[:] = []
+            continue
         names[:] = sorted(n for n in names if n not in SKIP and not COPIES.search(n))
         for filename in sorted(filenames):
             path = Path(folder) / filename
