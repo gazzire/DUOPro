@@ -142,6 +142,14 @@ python -m duopro C:\path\to\project --links
 
 Reads the Python and JavaScript imports of a folder: the most used files, files that import each other in a circle, and files nobody imports. Nothing is run. The report is in Portuguese.
 
+## Page blocks
+
+```powershell
+python -m duopro https://example.com --blocks --html skeleton.html
+```
+
+Lists the structure of a page (top, menu, highlight, cards, footer) and writes your own skeleton, with none of the original text, images or class names. The report is in Portuguese.
+
 ## Colors and fonts
 
 ```powershell
