@@ -156,3 +156,11 @@ python -m duopro https://example.com --blocks --html esqueleto.html
 ```
 
 Lista a estrutura de uma página (topo, menu, destaque, cartões, rodapé) e grava um esqueleto seu, sem texto, imagem ou nome de classe do original.
+
+## Vigiar uma página
+
+```powershell
+python -m duopro https://example.com --watch copias
+```
+
+Na primeira vez guarda o texto visível da página; depois mostra só o que mudou de verdade (preços, títulos, texto), sem datas e contadores. Página bloqueada ou vazia é recusada.

@@ -150,6 +150,14 @@ python -m duopro https://example.com --blocks --html skeleton.html
 
 Lists the structure of a page (top, menu, highlight, cards, footer) and writes your own skeleton, with none of the original text, images or class names. The report is in Portuguese.
 
+## Watch a page
+
+```powershell
+python -m duopro https://example.com --watch copies
+```
+
+The first run keeps the visible text of the page; later runs list only what really changed (prices, titles, text), ignoring dates and counters. Blocked or empty pages are refused. The report is in Portuguese.
+
 ## Colors and fonts
 
 ```powershell

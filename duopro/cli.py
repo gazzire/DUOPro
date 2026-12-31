@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import __version__, abilities, alexandria, appstore, blocks, catalog, clone, deep, ghidra, java, hunt, judge, links, net, palette, render, review, roadmap, signatures
+from . import __version__, abilities, alexandria, appstore, blocks, catalog, clone, deep, ghidra, java, hunt, judge, links, net, palette, render, review, roadmap, signatures, watch
 from .core import analyze
 
 
@@ -60,6 +60,7 @@ def main(argv=None):
     parser.add_argument("--links", action="store_true", help="who imports whom in a project folder: most used files, circles and unused ones (Portuguese)")
     parser.add_argument("--colors", action="store_true", help="colors and fonts of a site or folder, as reference (Portuguese); a site goes online")
     parser.add_argument("--blocks", action="store_true", help="structure of a web page or saved .html (Portuguese); --html FILE writes your own skeleton")
+    parser.add_argument("--watch", metavar="FOLDER", help="keep a copy of a page in FOLDER and say what really changed since then (Portuguese)")
     parser.add_argument("--network", action="store_true", help="read a saved network capture (.pcap, .pcapng)")
     parser.add_argument("--ui", action="store_true", help="open the local web screen")
     parser.add_argument("--port", type=int, default=8765)
@@ -124,6 +125,13 @@ def main(argv=None):
                     handle.write(blocks.skeleton(found))
             print(blocks.to_text(found))
         except (OSError, ValueError) as error:
+            print(f"duopro: {error}", file=sys.stderr)
+            return 1
+        return 0
+    if args.watch:
+        try:
+            print(watch.to_text(*watch.watch(args.target or "", args.watch)))
+        except (OSError, ValueError, KeyError) as error:
             print(f"duopro: {error}", file=sys.stderr)
             return 1
         return 0
