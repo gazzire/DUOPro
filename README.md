@@ -60,11 +60,11 @@ Original code, inspired by the first step of well-known tools. It does not inclu
 - `--style` notes colors and letters as reference (not to be copied).
 - `--check` writes one thing to test for each item of the sheet.
 - `--guide` writes the order to build the new app.
-- `--appstore <number or address>` shows the public data of an App Store app (goes online; only the number and country are sent).
+- `--appstore <number or address>` shows the public data of an App Store app (goes online; only the number and country are sent). The store country is `br`; change it with `--country us`.
 - `--playstore <package or address>` shows the public data of a Google Play app.
 - `--apps <words>` lists similar App Store apps with price and rating.
 - `--complaints <app number>` lists recent low-rated App Store reviews, without reviewer names.
-- `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does.
+- `--clone` writes a sheet of what an original does plus how you want the new app; `--score` tracks how much of it the new app already does. With `--clone`, `--want "text"` records how you want the new app (repeatable); with `--score`, `--mark 3=feito` sets an item as `feito`, `parcial` or `falta` (several at once: `--mark 4,5=parcial`).
 - `--review` checks source code by fixed rules (exposed keys, SQL injection, XSS, dangerous calls); `--changes [BASE]` looks only at changed lines. Rules do not find logic mistakes: the [skill](skills/duopro/SKILL.md) has the assistant read the code too.
 - `--network` reads a saved network capture (.pcap, .pcapng): who talked to whom and which sites (DNS, HTTPS names), unprotected web requests and a warning when a password travels unprotected (never shown).
 - `--map` groups the catalog by function and says what DUOPro already does in each.
@@ -104,7 +104,7 @@ Tools: `inspect`, `compare`, `find_tool`. Also included: a [skill](skills/duopro
 - The target is **never executed**.
 - A website is only downloaded the way a browser would; nothing is submitted or probed.
 - Keys and tokens found are **masked** in the report.
-- The web screen listens on `127.0.0.1` only.
+- The web screen listens on `127.0.0.1` only (port 8765, or another with `--port`).
 
 Use it on software and sites you are allowed to study. It is not a tool for breaking licences or passwords.
 

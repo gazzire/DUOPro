@@ -59,11 +59,11 @@ Código próprio, inspirado no primeiro passo de ferramentas conhecidas. Não in
 - `--style` anota cores e letras como referência (não para copiar).
 - `--check` escreve um teste a fazer para cada item da ficha.
 - `--guide` escreve a ordem para construir o app novo.
-- `--appstore <número ou endereço>` mostra os dados públicos de um app da App Store (usa a internet; só envia o número e o país).
+- `--appstore <número ou endereço>` mostra os dados públicos de um app da App Store (usa a internet; só envia o número e o país). O país da loja é `br`; troque com `--country us`.
 - `--playstore <pacote ou endereço>` mostra os dados públicos de um app do Google Play.
 - `--apps <palavras>` lista apps parecidos da App Store com preço e nota.
 - `--complaints <número do app>` lista comentários recentes com nota baixa da App Store, sem o nome de quem escreveu.
-- `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz.
+- `--clone` escreve a ficha do que o original faz mais o jeito que você quer; `--score` acompanha quanto o app novo já faz. Com `--clone`, `--want "texto"` anota o jeito que você quer (pode repetir); com `--score`, `--mark 3=feito` marca o item como `feito`, `parcial` ou `falta` (vários de uma vez: `--mark 4,5=parcial`).
 - `--review` confere o código-fonte com regras fixas (chaves expostas, injeção de SQL, XSS, chamadas perigosas); `--changes [BASE]` olha só as linhas alteradas. Regra não acha erro de lógica: a [skill](skills/duopro/SKILL.md) faz o assistente ler o código também.
 - `--network` lê uma captura de rede salva (.pcap, .pcapng): quem conversou com quem e quais sites (DNS, nomes HTTPS), pedidos web sem proteção e aviso quando uma senha trafega sem proteção (nunca mostrada).
 - `--map` agrupa o catálogo por função e diz o que o DUOPro já faz em cada uma.
@@ -103,7 +103,7 @@ Ferramentas: `inspect`, `compare`, `find_tool`. Vêm junto uma [skill](skills/du
 - O alvo **nunca é executado**.
 - De um site, só baixa o que o navegador baixaria; não envia nem testa nada.
 - Chaves encontradas aparecem **escondidas**.
-- A tela funciona só no seu computador (`127.0.0.1`).
+- A tela funciona só no seu computador (`127.0.0.1`). A porta é 8765; troque com `--port`.
 
 Use em programas e sites que você tem permissão para estudar. Não serve para quebrar licença ou senha.
 
