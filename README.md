@@ -1,3 +1,5 @@
+![DUOPro](capa-duopro-animado.gif)
+
 # DUOPro
 
 [![tests](https://github.com/gazzire/DUOPro/actions/workflows/tests.yml/badge.svg)](https://github.com/gazzire/DUOPro/actions/workflows/tests.yml)
