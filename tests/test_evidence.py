@@ -3,7 +3,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from duopro import files
+from duopro import files, render
+from duopro.core import Report
 from duopro.portuguese import translate
 
 
@@ -24,6 +25,21 @@ class NotExamined(unittest.TestCase):
             (Path(folder) / "a.png").write_bytes(b"x")
             report = files.analyze_folder(folder)
             self.assertTrue(any(line.startswith("1 files of other types") for line in report.blind))
+
+
+class Where(unittest.TestCase):
+    def test_shows_up_to_three_places(self):
+        report = Report("x")
+        for place in ("a", "b", "c", "d", "a"):
+            report.add("capabilities", "Prints", where=place)
+        self.assertIn("(visto em a; b; c)", render.to_text(report, "pt"))
+        self.assertEqual(report.to_dict()["findings"][0]["where"], ["a", "b", "c"])
+
+    def test_place_is_escaped(self):
+        report = Report("x")
+        report.add("addresses", "http://a.example", where="<script>\x1b")
+        self.assertNotIn("<script>", render.to_html(report))
+        self.assertNotIn("\x1b", render.to_text(report))
 
 
 if __name__ == "__main__":

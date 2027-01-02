@@ -16,6 +16,7 @@ class Report:
         self.kind = kind
         self.findings = []  # (section, text_key_or_text, certainty)
         self.blind = []     # what could NOT be examined
+        self.places = {}    # (section, text) -> up to 3 places where it was seen
         self.strings = []   # (where, string) matching the searched word
         self.wanted = (WANTED.get() or "").lower()
 
@@ -23,7 +24,11 @@ class Report:
         if self.wanted:
             self.strings.extend((where, clean(v)) for v in values if self.wanted in v.lower())
 
-    def add(self, section, text, sure=True):
+    def add(self, section, text, sure=True, where=None):
+        if where:
+            places = self.places.setdefault((section, str(text)), [])
+            if where not in places and len(places) < 3:
+                places.append(where)
         item = (section, str(text), "seen" if sure else "inferred")
         if item not in self.findings:
             self.findings.append(item)
@@ -47,7 +52,7 @@ class Report:
 
     def to_dict(self):
         return {"target": self.target, "kind": self.kind,
-                "findings": [{"section": s, "text": t, "certainty": c}
+                "findings": [{"section": s, "text": t, "certainty": c, "where": self.places.get((s, t), [])}
                              for s, t, c in self.findings],
                 "not_examined": self.blind}
 
