@@ -48,6 +48,17 @@ class BlocksTest(unittest.TestCase):
                 self.assertEqual(main([str(page), "--blocks", "--html", str(out)]), 1)
             self.assertIn("<header>", out.read_text(encoding="utf-8"))
 
+    def test_layout_in_plain_words(self):
+        sheet = "header{position:sticky} .l{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem} section{max-width:60rem;margin:0 auto}"
+        page = '<body><header><a>x</a></header><section><div class="l">' + '<div class="c"><h3>t</h3></div>' * 3 + "</div></section></body>"
+        text = blocks.to_text(blocks.of_html(page, sheet))
+        for words in ("preso na tela", "largura máx. 60rem", "centralizado", "grade de 3 colunas", "entre itens 1rem"):
+            self.assertIn(words, text)
+
+    def test_columns(self):
+        self.assertIn("mínima 14rem", blocks.describe({"display": "grid", "grid-template-columns": "repeat(auto-fit,minmax(14rem,1fr))"}))
+        self.assertEqual(blocks.describe({"display": "grid", "grid-template-columns": "200px minmax(0, 1fr)"}), "grade de 2 colunas")
+
 
 if __name__ == "__main__":
     unittest.main()
