@@ -136,7 +136,7 @@ def _program(report, data, name, deep):
         for function in functions:
             for capability, pattern in sig.CAPABILITIES.items():
                 if re.search(pattern, function):
-                    report.add("capabilities", capability, sure=False)
+                    report.add("capabilities", capability, sure=False, where=f"{name}: {dll} {function}")
     if exports:
         if deep:
             report.add("structure", f"Offers {len(exports)} functions to other programs")
@@ -191,7 +191,7 @@ def _package(report, path):
             if entry.filename == "AndroidManifest.xml":
                 for item in sorted(set(extract_strings(data, 4))):
                     if item.startswith("android.permission."):
-                        report.add("capabilities", "Android permission: " + item.split(".")[-1])
+                        report.add("capabilities", "Android permission: " + item.split(".")[-1], where=entry.filename)
             sig.scan_strings(report, extract_strings(data, 6), entry.filename)
         if java_classes:
             report.add("identity", f"{len(java_classes)} Java classes")
@@ -274,7 +274,7 @@ def _elf(report, data, name):
         for function in info["imports"]:
             for capability, pattern in sig.CAPABILITIES_UNIX.items():
                 if re.search(pattern, function):
-                    report.add("capabilities", capability, sure=False)
+                    report.add("capabilities", capability, sure=False, where=f"{name}: {function}")
         report.cannot("Internal logic was not decompiled (use Ghidra or ILSpy for that)")
     sig.scan_strings(report, extract_strings(data), name)
 

@@ -105,7 +105,7 @@ def scan_strings(report, strings, where):
             if len(report.values("addresses")) >= 80:
                 report.cannot("More than 80 web addresses: the rest were left out")
                 break
-            report.add("addresses", url)
+            report.add("addresses", url, where=where)
     for secret in sorted(set(SECRET.findall(text))):
         report.add("warnings", f"Possible exposed key in {where}: {mask(secret)}", sure=False)
     report.keep(where, strings, lambda s: SECRET.sub(lambda m: mask(m.group()), s))

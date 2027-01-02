@@ -8,6 +8,8 @@ Cada informação vem marcada como **visto** (lido no arquivo) ou **deduzido** (
 
 ![Relatório do DUOPro](docs/report.png)
 
+Cada achado diz onde foi visto, e o relatório lista o que não foi examinado.
+
 ## Como usar
 
 Precisa só do Python 3.10 ou mais novo.

@@ -9,13 +9,13 @@ LABELS = {
            "addresses": "Web addresses found", "structure": "Structure", "next": "Next step, if you need to go deeper", "names": "Names found inside", "external": "What installed tools said", "warnings": "Attention",
            "blind": "What could NOT be examined", "hits": "Where “{}” appears", "nohits": "nothing found",
            "added": "Only in the second", "removed": "Only in the first",
-           "seen": "seen", "inferred": "inferred"},
+           "seen": "seen", "inferred": "inferred", "in": "in"},
     "pt": {"title": "Relatório DUOPro", "type": "Tipo", "identity": "O que é", "components": "Peças usadas",
            "capabilities": "O que consegue fazer", "parts": "Partes", "traffic": "O que envia e chama",
            "addresses": "Endereços de internet achados", "structure": "Estrutura", "next": "Próximo passo, para ir mais fundo", "names": "Nomes encontrados por dentro", "external": "O que as ferramentas instaladas disseram", "warnings": "Atenção",
            "blind": "O que NÃO deu para examinar", "hits": "Onde aparece “{}”", "nohits": "nada encontrado",
            "added": "Só no segundo", "removed": "Só no primeiro",
-           "seen": "visto", "inferred": "deduzido"},
+           "seen": "visto", "inferred": "deduzido", "in": "em"},
 }
 ORDER = ["warnings", "identity", "components", "capabilities", "traffic", "addresses", "parts", "names", "structure", "external", "next"]
 
@@ -23,7 +23,12 @@ ORDER = ["warnings", "identity", "components", "capabilities", "traffic", "addre
 def blocks(report, lang="en", term=None):
     t = LABELS[lang]
     for section in ORDER:
-        rows = [(translate(text, lang), t[c]) for s, text, c in report.findings if s == section]
+        rows = []
+        for s, text, c in report.findings:
+            if s == section:
+                places = report.places.get((s, text))
+                mark = f"{t[c]} {t['in']} {'; '.join(places)}" if places else t[c]
+                rows.append((translate(text, lang), mark))
         if rows:
             yield t[section], rows
     if term:
@@ -43,7 +48,7 @@ def to_text(report, lang="en", term=None):
     out = [f"{t['title']}: {clean(report.target)}", f"{t['type']}: {translate(report.kind, lang)}"]
     for title, rows in blocks(report, lang, term):
         out.append(f"\n## {title}")
-        out += [f"  - {clean(text)}" + (f"  ({mark})" if mark else "") for text, mark in rows]
+        out += [f"  - {clean(text)}" + (f"  ({clean(mark)})" if mark else "") for text, mark in rows]
     return "\n".join(out)
 
 
@@ -76,7 +81,7 @@ def report_body(report, lang="en", term=None):
     t = LABELS[lang]
     out = [f"<h1>{t['title']}</h1><p>{html.escape(report.target)}<br><small>{t['type']}: {html.escape(translate(report.kind, lang))}</small></p>"]
     for title, rows in blocks(report, lang, term):
-        items = "".join(f"<li>{html.escape(text)} <small>{mark}</small></li>" for text, mark in rows)
+        items = "".join(f"<li>{html.escape(text)} <small>{html.escape(mark)}</small></li>" for text, mark in rows)
         out.append(f"<h2>{html.escape(title)}</h2><ul>{items}</ul>")
     return "".join(out)
 

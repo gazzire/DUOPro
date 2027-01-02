@@ -11,6 +11,8 @@ Every finding is marked **seen** (read from the file) or **inferred** (deduced f
 
 ![DUOPro report](docs/report.png)
 
+Each finding says where it was seen, and the report lists what was not examined.
+
 ## Use
 
 Python 3.10+, no dependencies.
