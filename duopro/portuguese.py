@@ -89,6 +89,8 @@ RULES = [
     (r"^Only (\d+) of (\d+) program files were opened$", r"Só \1 de \2 arquivos de programa foram abertos"),
     (r"^More than 80 web addresses.*", "Há mais de 80 endereços: o restante ficou de fora"),
     (r"^Folder is very large.*", "Pasta muito grande: a leitura parou antes do fim"),
+    (r"^(\d+) files of other types .*", r"\1 arquivos de outros tipos (imagens, mídia e afins) não foram abertos"),
+    (r"^(\d+) more code packages were left out of the list$", r"Mais \1 grupos de código ficaram fora da lista"),
     (r"^Password-protected entries were not opened$", "Itens com senha não foram abertos"),
     (r"^Some large entries.*", "Alguns itens muito grandes foram pulados"),
     (r"^(.*): only the first (\d+) MB were read$", r"\1: só os primeiros \2 MB foram lidos"),
