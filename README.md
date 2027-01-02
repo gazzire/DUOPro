@@ -1,4 +1,4 @@
-![DUOPro](capa-duopro-forte.gif)
+![DUOPro](capa-duopro-grande.gif)
 
 # DUOPro
 
