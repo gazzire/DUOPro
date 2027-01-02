@@ -197,8 +197,14 @@ def of_html(html, sheet=None):
     if sheet is not None:
         rules, variables = css.parse(sheet)
         paths = _paths(root)
+        page = {}
+        for node in root.walk():
+            if node.tag in ("body", "main"):
+                page.update(css.style_of(paths[node], rules, variables))
+        if found and page:
+            found[0][1]["layout_pagina"] = page
         for node, block in found:
-            if node in paths:
+            if node in paths and node.tag not in ("body", "main"):
                 block["layout"] = css.style_of(paths[node], rules, variables)
                 holder = _cards(node) if "itens" in block else None
                 if holder in paths:
@@ -271,15 +277,20 @@ def to_text(blocks):
     if not blocks:
         return "Nenhum bloco visível. A página pode ser montada por JavaScript."
     out = [f"Blocos da página: {len(blocks)}"]
+    page = describe(blocks[0].get("layout_pagina", {}))
+    if page:
+        out.append(f"Página inteira: {page}")
     for number, block in enumerate(blocks, 1):
         parts = [f"{block[k]} {k}" for k in ("títulos", "parágrafos", "imagens", "links", "botões", "campos") if block[k]]
         name = block["kind"] + (f" ({block['itens']} itens)" if "itens" in block else "")
         out.append(f"  {number}. {name}: {', '.join(parts) or 'só texto solto'}")
+        said = ""
         for key, label in (("layout", "disposição"), ("layout_itens", "itens")):
             words = describe(block.get(key, {}))
-            if words:
+            if words and words != said:
+                said = words
                 out.append(f"       {label}: {words}")
-    if any(describe(b.get("layout", {})) or describe(b.get("layout_itens", {})) for b in blocks):
+    if any(describe(b.get(k, {})) for b in blocks for k in ("layout_pagina", "layout", "layout_itens")):
         out.append("\nTamanhos são os que o site declara, não medidos na tela. Regras de telas específicas ficam de fora.")
     out.append("\nSó a estrutura foi lida. O app novo tem texto, imagens e visual próprios.")
     return "\n".join(out)
