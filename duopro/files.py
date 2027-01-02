@@ -156,6 +156,9 @@ def _package(report, path):
         spent = 0
         java_classes = []
         wanted = re.compile(r"(AndroidManifest\.xml|\.(class|dex|so|json|js|xml|properties|txt|dll|exe))$", re.I)
+        others = sum(1 for e in entries if not wanted.search(e.filename))
+        if others:
+            report.cannot(f"{others} files of other types (images, media and the like) were not opened")
         for entry in entries:
             if not wanted.search(entry.filename):
                 continue
@@ -193,8 +196,7 @@ def _package(report, path):
         if java_classes:
             report.add("identity", f"{len(java_classes)} Java classes")
             report.keep("Java class", java_classes)
-            for package in sorted({c.rsplit(".", 1)[0] for c in java_classes if "." in c})[:40]:
-                report.add("names", f"code package: {package}")
+            _packages(report, {c.rsplit(".", 1)[0] for c in java_classes if "." in c})
             sig.scan_strings(report, java_classes, "Java classes")
         for abi in sorted({n.split("/")[1] for n in names if n.startswith("lib/") and n.count("/") > 1}):
             report.add("identity", f"Native code for {abi}")
@@ -211,9 +213,16 @@ def _dotnet(report, data, image, where):
     report.add("identity", f"{where}: {len(types)} .NET types, {len(methods)} methods")
     report.keep(f"{where} type", types)
     report.keep(f"{where} method", methods)
-    for space in sorted({t.rsplit(".", 1)[0] for t in types if "." in t})[:40]:
-        report.add("names", f"code package: {space}")
+    _packages(report, {t.rsplit(".", 1)[0] for t in types if "." in t})
     sig.scan_strings(report, types, where)
+
+
+def _packages(report, found, shown=40):
+    found = sorted(found)
+    for package in found[:shown]:
+        report.add("names", f"code package: {package}")
+    if len(found) > shown:
+        report.cannot(f"{len(found) - shown} more code packages were left out of the list")
 
 
 def _manifest(report, data):
@@ -247,8 +256,7 @@ def _dex(report, data, where):
     report.keep(f"{where} class", classes)
     report.keep(f"{where} method", methods)
     packages = sorted({c.rsplit(".", 2)[0] if c.count(".") > 2 else c.rsplit(".", 1)[0] for c in classes if "." in c})
-    for package in packages[:40]:
-        report.add("names", f"code package: {package}")
+    _packages(report, packages)
     sig.scan_strings(report, classes, where)
 
 
@@ -309,6 +317,8 @@ def analyze_folder(path, limit=400):
             if full.suffix.lower() in (".exe", ".dll", ".asar", ".jar", ".js", ".json", ".apk"):
                 binaries.append(full)
     report.add("identity", f"{total} files in the folder")
+    if total > len(binaries):
+        report.cannot(f"{total - len(binaries)} files of other types (images, media and the like) were not opened")
     sig.scan_strings(report, [f.name for f in binaries], "file names")
     binaries.sort(key=lambda f: (f.suffix.lower() != ".exe", str(f).lower()))
     if len(binaries) > limit:
