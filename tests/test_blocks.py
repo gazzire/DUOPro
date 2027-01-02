@@ -59,6 +59,12 @@ class BlocksTest(unittest.TestCase):
         self.assertIn("mínima 14rem", blocks.describe({"display": "grid", "grid-template-columns": "repeat(auto-fit,minmax(14rem,1fr))"}))
         self.assertEqual(blocks.describe({"display": "grid", "grid-template-columns": "200px minmax(0, 1fr)"}), "grade de 2 colunas")
 
+    def test_page_frame_is_said_once(self):
+        page = "<body><main><h1>a</h1><p>b</p><h2>c</h2><p>d</p><h2>e</h2><p>f</p></main></body>"
+        text = blocks.to_text(blocks.of_html(page, "main{max-width:720px;margin:0 auto}"))
+        self.assertIn("Página inteira: largura máx. 720px, centralizado", text)
+        self.assertEqual(text.count("720px"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
