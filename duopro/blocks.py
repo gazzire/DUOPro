@@ -1,8 +1,10 @@
 """The structure of a page (top, menu, highlight, cards, footer). No text, image or class of the original is kept."""
+import re
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin
 
-from . import web
+from . import css, palette, web
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 HIDDEN = {"script", "style", "noscript", "template", "svg", "head", "iframe"}
@@ -148,9 +150,8 @@ def _by_heading(node):
     return parts
 
 
-def of_html(html):
-    """[{kind, counts...}] in page order."""
-    root = tree(html)
+def _find(root):
+    """[(element, block)] in page order."""
     found = []
     stack = [(root, True)]
     while stack:
@@ -158,22 +159,112 @@ def of_html(html):
         children = _useful(node)
         flat = node.tag in WRAPPER and sum(c.tag == "h2" for c in children) >= 2
         if flat:
-            found += [_block(part) for part in _by_heading(node) if _useful(part)]
+            found += [(part, _block(part)) for part in _by_heading(node) if _useful(part)]
         elif node.tag in LANDMARK or node.tag == "article":
-            found.append(_block(node))
+            found.append((node, _block(node)))
         elif _repeated(children) and len(_repeated(children)) * 2 >= len(children):
-            found.append(_block(node, "cartões"))
+            found.append((node, _block(node, "cartões")))
         elif node.tag == "section" and not any(c.tag == "section" for c in children):
-            found.append(_block(node))
+            found.append((node, _block(node)))
         elif first or node.tag == "section" or (node.tag in WRAPPER and (len(children) == 1 or any(c.tag in WRAPPER | {"section", "article", *LANDMARK} for c in children))):
             stack += [(c, False) for c in reversed(children)]
         else:
-            found.append(_block(node))
+            found.append((node, _block(node)))
     return found
 
 
+def _paths(root):
+    """{element: [root, ..., element]} so a selector can look at the parents."""
+    paths = {root: [root]}
+    for node in root.walk():
+        for child in node.nodes():
+            paths[child] = paths[node] + [child]
+    return paths
+
+
+def _cards(node):
+    """The element that holds the repeated items."""
+    for holder in node.walk():
+        if _repeated(_useful(holder)):
+            return holder
+    return None
+
+
+def of_html(html, sheet=None):
+    """[{kind, counts...}] in page order. With a stylesheet, each block also says how it is laid out."""
+    root = tree(html)
+    found = _find(root)
+    if sheet is not None:
+        rules, variables = css.parse(sheet)
+        paths = _paths(root)
+        for node, block in found:
+            if node in paths:
+                block["layout"] = css.style_of(paths[node], rules, variables)
+                holder = _cards(node) if "itens" in block else None
+                if holder in paths:
+                    block["layout_itens"] = css.style_of(paths[holder], rules, variables)
+    return [block for _, block in found]
+
+
+def sheets(target, html):
+    """The text of the <style> elements and of the stylesheets the page links to."""
+    texts = re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S | re.I)
+    links = []
+    for tag in palette.SHEET.findall(html)[:40]:
+        href = re.search(r"""href\s*=\s*["']([^"']+)["']""", tag)
+        if href and "stylesheet" in tag.lower():
+            links.append(href.group(1).replace("&amp;", "&"))
+    for href in links[:10]:
+        try:
+            if target.startswith(("http://", "https://")):
+                texts.insert(0, web.fetch(urljoin(target, href))[2])
+            else:
+                folder = Path(target).resolve().parent
+                path = (folder / href.split("?")[0].lstrip("/")).resolve()
+                if folder in path.parents and path.is_file() and path.stat().st_size <= LIMIT:
+                    texts.insert(0, path.read_text(encoding="utf-8-sig", errors="replace"))
+        except (OSError, ValueError):
+            pass
+    return "\n".join(texts)
+
+
 def of(target):
-    return of_html(read(target))
+    html = read(target)
+    return of_html(html, sheets(target, html))
+
+
+def _columns(value):
+    repeat = re.match(r"repeat\(\s*(\d+|auto-fit|auto-fill)\s*,(.*)\)$", value)
+    if repeat and repeat.group(1).isdigit():
+        return f"grade de {repeat.group(1)} colunas"
+    if repeat:
+        smallest = re.search(r"minmax\(\s*([^,]+),", repeat.group(2))
+        return "grade que se ajusta" + (f" (coluna mínima {smallest.group(1).strip()})" if smallest else "")
+    outside = value
+    while "(" in outside:
+        outside, changed = re.subn(r"\([^()]*\)", "", outside)
+        if not changed:
+            break
+    return f"grade de {len(outside.split())} colunas"
+
+
+def describe(style):
+    """The layout in plain words. Only what the site declares, never a measured size."""
+    out = []
+    display = style.get("display", "")
+    if "grid" in display:
+        out.append(_columns(style["grid-template-columns"]) if "grid-template-columns" in style else "grade")
+    elif "flex" in display:
+        out.append("em coluna" if style.get("flex-direction", "").startswith("column") else "em linha")
+    if style.get("position") in ("fixed", "sticky"):
+        out.append("preso na tela")
+    for name, label in (("width", "largura"), ("max-width", "largura máx."), ("height", "altura"),
+                        ("min-height", "altura mín."), ("padding", "espaço interno"), ("gap", "entre itens")):
+        if style.get(name) not in (None, "0", "auto", "none"):
+            out.append(f"{label} {style[name]}")
+    if "auto" in style.get("margin", "").split() or style.get("text-align") == "center":
+        out.append("centralizado")
+    return ", ".join(out)
 
 
 def to_text(blocks):
@@ -184,6 +275,12 @@ def to_text(blocks):
         parts = [f"{block[k]} {k}" for k in ("títulos", "parágrafos", "imagens", "links", "botões", "campos") if block[k]]
         name = block["kind"] + (f" ({block['itens']} itens)" if "itens" in block else "")
         out.append(f"  {number}. {name}: {', '.join(parts) or 'só texto solto'}")
+        for key, label in (("layout", "disposição"), ("layout_itens", "itens")):
+            words = describe(block.get(key, {}))
+            if words:
+                out.append(f"       {label}: {words}")
+    if any(describe(b.get("layout", {})) or describe(b.get("layout_itens", {})) for b in blocks):
+        out.append("\nTamanhos são os que o site declara, não medidos na tela. Regras de telas específicas ficam de fora.")
     out.append("\nSó a estrutura foi lida. O app novo tem texto, imagens e visual próprios.")
     return "\n".join(out)
 

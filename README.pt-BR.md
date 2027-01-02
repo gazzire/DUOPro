@@ -155,6 +155,8 @@ Cores, variáveis de cor e fontes de um site (a página e as folhas de estilo) o
 python -m duopro https://example.com --blocks --html esqueleto.html
 ```
 
+Cada bloco também mostra a disposição que o site declara (colunas, larguras, espaços). São valores declarados, não medidos na tela.
+
 Lista a estrutura de uma página (topo, menu, destaque, cartões, rodapé) e grava um esqueleto seu, sem texto, imagem ou nome de classe do original.
 
 ## Vigiar uma página

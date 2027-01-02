@@ -148,6 +148,8 @@ Reads the Python and JavaScript imports of a folder: the most used files, files 
 python -m duopro https://example.com --blocks --html skeleton.html
 ```
 
+Each block also shows the layout the site declares (columns, widths, spacing). These are declared values, not measured on screen.
+
 Lists the structure of a page (top, menu, highlight, cards, footer) and writes your own skeleton, with none of the original text, images or class names. The report is in Portuguese.
 
 ## Watch a page
